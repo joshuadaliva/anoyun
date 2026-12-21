@@ -10,7 +10,7 @@ import { PersonPicker } from '../components/PersonPicker'
 import { Icon } from '../components/Icon'
 import { Empty, Fab, Field, PageHeader, Sheet } from '../components/ui'
 import { toast, confirmDelete } from '../store'
-import { BookOpen, Banknote, Handshake, Receipt } from 'lucide-react'
+import { Banknote, Handshake, Package, Receipt } from 'lucide-react'
 import { IconTile } from '../components/Icon'
 import { DictateButton } from '../components/DictateButton'
 import { parseDebt } from '../lib/parse'
@@ -77,13 +77,14 @@ export default function Debts() {
           const overdue = !d.settled && d.dueDate && isBefore(parseISO(d.dueDate), parseISO(today))
           return (
             <button key={d.id} onClick={() => setOpen(d.id)} className="card flex w-full items-center gap-3 py-3 text-left">
-              <IconTile icon={d.kind === 'money' ? Banknote : BookOpen} size="h-11 w-11" />
+              <IconTile icon={d.kind === 'money' ? Banknote : Package} size="h-11 w-11" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{d.personName}</p>
                 <p className="muted truncate text-xs">
                   {d.purpose || (d.kind === 'item' ? 'Borrowed item' : 'Money')} · {format(parseISO(d.date), 'MMM d')}
-                  {d.dueDate && <span className={overdue ? 'font-semibold text-rose-600' : ''}> · due {format(parseISO(d.dueDate), 'MMM d')}{overdue ? ' (overdue)' : ''}</span>}
                 </p>
+                {/* Own line, so a long purpose never cuts off "overdue" */}
+                {d.dueDate && <p className={`text-xs ${overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-stone-500 dark:text-stone-400'}`}>Due {format(parseISO(d.dueDate), 'MMM d')}{overdue ? ' (overdue)' : ''}</p>}
               </div>
               <div className="text-right">
                 <p className="font-bold">{d.kind === 'money' ? peso(d.settled ? d.amount ?? 0 : d.left) : d.itemName}</p>
@@ -187,7 +188,7 @@ function AddDebt({ open, onClose, defaultDirection }: { open: boolean; onClose: 
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => setKind('money')} className={kind === 'money' ? 'chip-on px-3 py-1.5' : 'chip px-3 py-1.5'}><Banknote className="h-3.5 w-3.5" /> Money</button>
-          <button type="button" onClick={() => setKind('item')} className={kind === 'item' ? 'chip-on px-3 py-1.5' : 'chip px-3 py-1.5'}><BookOpen className="h-3.5 w-3.5" /> Borrowed item</button>
+          <button type="button" onClick={() => setKind('item')} className={kind === 'item' ? 'chip-on px-3 py-1.5' : 'chip px-3 py-1.5'}><Package className="h-3.5 w-3.5" /> Borrowed item</button>
         </div>
         <Field label="Person">
           {newName && person.length === 0 && (

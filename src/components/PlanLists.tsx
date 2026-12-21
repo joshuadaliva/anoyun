@@ -21,7 +21,7 @@ import { setTaskDone } from '../lib/planStore'
 import { useFocusParam, useScrollToFocus } from '../lib/focus'
 
 function Heading({ title, n }: { title: string; n: number }) {
-  return <h2 className={`text-xl font-bold tracking-tight ${title === 'Overdue' ? 'text-red-600' : ''}`}>{title} <span className="text-xs font-medium text-stone-400">· {n}</span></h2>
+  return <h2 className={`text-xl font-bold tracking-tight ${title === 'Overdue' ? 'text-red-600' : ''}`}>{title} <span className="text-xs font-medium text-stone-600 dark:text-stone-400">· {n}</span></h2>
 }
 
 /** Tasks: things to do and check off. `compact` = inside the Timeline filter (smaller progress card). */
@@ -143,7 +143,7 @@ function DoneCard({ x, when, focus }: { x: Todo; when: string; focus?: boolean }
   return (
     <li data-focus={focus ? 'true' : undefined} className={`flex items-start gap-3.5 rounded-2xl bg-white p-4 dark:bg-stone-900 ${focus ? 'focus-flash' : ''}`}>
       <button onClick={() => setTaskDone(x.t.id, false)} aria-label="Mark not done" aria-pressed
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-600 text-white transition active:scale-90">
+        className="tap-area mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-600 text-white transition active:scale-90">
         <Check className="h-4 w-4" strokeWidth={3} />
       </button>
       <Link to={`/memory/${x.m.id}`} className="min-w-0 flex-1">
@@ -158,13 +158,15 @@ function DoneCard({ x, when, focus }: { x: Todo; when: string; focus?: boolean }
 export function EventsList() {
   const data = useLiveQuery(allEvents)
   const focus = useFocusParam()
+  // From a day in the Timeline's week strip: that day's events glow
+  const focusDay = useFocusParam('day')
   const [showPast, setShowPast] = useState<boolean | null>(null)
   const [open, setOpen] = useState<Upcoming | null>(null)
-  useScrollToFocus(data, focus)
+  useScrollToFocus(data, focus ?? focusDay)
   if (!data) return null
   const pastOpen = showPast ?? (!!focus && data.past.some((u) => u.m.id === focus))
   const row = (u: Upcoming, o: { noDate?: boolean; past?: boolean } = {}) =>
-    <EventRow key={u.id} u={u} {...o} focus={u.m.id === focus} onOpen={() => setOpen(u)} />
+    <EventRow key={u.id} u={u} {...o} focus={u.m.id === focus || (!o.noDate && u.date.slice(0, 10) === focusDay)} onOpen={() => setOpen(u)} />
   const sheet = <EventSheet u={open} onClose={() => setOpen(null)} />
   if (!data.count && !data.needsDate.length) {
     return (

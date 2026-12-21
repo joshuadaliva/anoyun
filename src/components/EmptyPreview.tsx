@@ -10,7 +10,7 @@ import { RingsAction, RingsEmpty } from './Rings'
 const useHasKey = () => !!(useLiveQuery(() => db.settings.get('geminiApiKey'))?.value as string | undefined)?.trim()
 
 export const EmptyAll = () => (
-  <RingsEmpty icon={Mic} title="Nothing here yet" hint="Tap the mic on Home or use a shortcut above. Everything you record shows up here."
+  <RingsEmpty fit icon={Mic} title="Nothing here yet" hint="Tap the mic on Home or use a shortcut above. Everything you record shows up here."
     action={<RingsAction to="/" icon={Mic}>Record a note</RingsAction>} />
 )
 

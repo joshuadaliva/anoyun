@@ -111,7 +111,7 @@ export default function Welcome({ onDone }: { onDone?: () => void }) {
             onDragEnd={(_, info) => { if (info.offset.x < -70 || info.velocity.x < -400) go(i + 1); else if (info.offset.x > 70 || info.velocity.x > 400) go(i - 1) }}>
             <div className="relative min-h-0 flex-1">{s.art()}</div>
             <div className="pb-4">
-              <p className="mb-2 text-xs font-semibold tracking-wider text-stone-400">{String(i + 1).padStart(2, '0')} / 0{SLIDES.length}</p>
+              <p className="mb-2 text-xs font-semibold tracking-wider text-stone-600 dark:text-stone-400">{String(i + 1).padStart(2, '0')} / 0{SLIDES.length}</p>
               <h1 className="text-[34px] font-bold leading-[1.05] tracking-tight">{s.title}<br /><span className="text-gradient">{s.accent}</span></h1>
               <p className="mt-3 text-[15px] leading-relaxed text-stone-600 dark:text-stone-300">{s.body}</p>
             </div>

@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { ago, uid } from '../lib/format'
+import { birthdaySoon } from '../lib/birthday'
 import { Empty, Fab, PageHeader, Photo, Reveal, Sheet } from '../components/ui'
-import { UsersRound } from 'lucide-react'
+import { Cake, UsersRound } from 'lucide-react'
 
 export function Avatar({ name, photo, size = 'h-11 w-11 text-base' }: { name: string; photo?: Blob; size?: string }) {
   if (photo) return <Photo blob={photo} className={`${size} shrink-0 rounded-full`} />
@@ -46,7 +47,9 @@ export default function People() {
       {people && people.length > 0 && <input className="input mb-3" placeholder="Search people…" value={q} onChange={(e) => setQ(e.target.value)} />}
       {people && people.length === 0 && <Empty icon={UsersRound} title="No people yet" hint="Add someone, then tag them in memories to remember what they said." />}
       <div className="space-y-2">
-        {shown.map((p, i) => (
+        {shown.map((p, i) => {
+          const bday = birthdaySoon(p.birthday)
+          return (
           <Reveal key={p.id} i={i}>
           <Link to={`/people/${p.id}`} className="card flex items-center gap-3 py-3 transition active:scale-[.98]">
             <Avatar name={p.name} photo={p.photo} />
@@ -55,10 +58,12 @@ export default function People() {
               <p className="muted truncate text-xs">
                 {p.relation ? `${p.relation} · ` : ''}{p.count} {p.count === 1 ? 'memory' : 'memories'}{p.last ? ` · last ${ago(p.last)}` : ''}
               </p>
+              {bday && <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-orange-700 dark:text-orange-400"><Cake className="h-3.5 w-3.5 shrink-0" /> {bday}</p>}
             </div>
           </Link>
           </Reveal>
-        ))}
+          )
+        })}
       </div>
       <Fab label="Add person" onClick={() => setAdding(true)} />
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a person">

@@ -245,7 +245,7 @@ export default function Capture() {
       {/* Writing card */}
       <div className={`mt-4 overflow-hidden rounded-2xl border bg-white transition-colors dark:bg-stone-900 ${
         textError ? 'border-red-400 dark:border-red-500/60' : 'border-stone-200 focus-within:border-orange-400 dark:border-stone-800 dark:focus-within:border-orange-500/60'}`}>
-        {voiceOnly && <p className="px-5 pt-4 text-xs font-semibold uppercase tracking-wider text-stone-400">What you said</p>}
+        {voiceOnly && <p className="px-5 pt-4 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">What you said</p>}
         <textarea value={box} onChange={(e) => setBox(e.target.value)} rows={kind === 'note' ? 5 : 3}
           placeholder={kind === 'task' ? 'What do you need to do?' : kind === 'event' ? 'What’s happening?' : audio ? 'Add a note (optional)' : 'What do you want to remember?'}
           aria-label={voiceOnly ? 'What you said' : 'Words'} aria-invalid={!!textError}
@@ -254,7 +254,7 @@ export default function Capture() {
         {/* Typed words AND a recording: the recording's words, editable too */}
         {hasSaid && !voiceOnly && (
           <div className="mx-4 mb-3 rounded-xl bg-stone-50 px-3 pb-1 pt-2.5 dark:bg-stone-800/60">
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">What you said</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">What you said</p>
             <textarea value={said} onChange={(e) => setSaid(e.target.value)} rows={3} aria-label="What you said"
               className="block w-full resize-none bg-transparent py-1 text-[15px] leading-relaxed focus:outline-none" />
           </div>

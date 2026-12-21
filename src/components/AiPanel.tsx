@@ -145,7 +145,7 @@ export function AiPanel({ m }: { m: Memory }) {
       {/* One fixed spot for Re-analyze: top of the AI section, on every note the AI has finished */}
       {ai && m.aiStatus === 'done' && (
         <div className="flex items-center justify-between border-t border-stone-200 pt-4 dark:border-stone-800">
-          <p className="text-xs font-semibold text-stone-400">{m.kind ? (m.kind === 'task' ? 'Your task' : 'Your event') : tasks.length || events.length || filed.length || suggestions.length || photoSuggestionCount(ai) ? 'Found by AI' : 'AI found nothing to do here'}</p>
+          <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">{m.kind ? (m.kind === 'task' ? 'Your task' : 'Your event') : tasks.length || events.length || filed.length || suggestions.length || photoSuggestionCount(ai) ? 'Found by AI' : 'AI found nothing to do here'}</p>
           <ReanalyzeButton busy={busy === 'extract'} onClick={() => runNow('extract')} />
         </div>
       )}
@@ -212,7 +212,7 @@ export function AiPanel({ m }: { m: Memory }) {
 
       {tasks.length > 0 && (
         <div>
-          <h3 className="section-title !mt-0">Tasks <span className="font-medium text-stone-400">· {tasks.length}</span></h3>
+          <h3 className="section-title !mt-0">Tasks <span className="font-medium text-stone-600 dark:text-stone-400">· {tasks.length}</span></h3>
           <ul className="space-y-2">
             {tasks.map((t) => {
               const { title, details } = splitTask(t.text)
@@ -224,8 +224,8 @@ export function AiPanel({ m }: { m: Memory }) {
                 <li key={t.id} className="card p-3.5">
                   <div className="flex items-start gap-3">
                     <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !t.done) }} aria-label={t.done ? 'Mark not done' : 'Mark done'} aria-pressed={!!t.done}
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
-                      {t.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                      className={`tap-area flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
+                      {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
                     </button>
                     <div className="min-w-0 flex-1">
                       <p className={`text-[15px] font-semibold leading-snug ${t.done ? 'text-stone-400 line-through decoration-stone-300' : ''}`}>{title}</p>
@@ -264,7 +264,7 @@ export function AiPanel({ m }: { m: Memory }) {
 
       {events.length > 0 && (
         <div>
-          <h3 className="section-title !mt-0">Events <span className="font-medium text-stone-400">· {events.length}</span></h3>
+          <h3 className="section-title !mt-0">Events <span className="font-medium text-stone-600 dark:text-stone-400">· {events.length}</span></h3>
           <ul className="space-y-2">
             {events.map((d) => {
               const dt = parseISO(d.date)
@@ -308,7 +308,7 @@ function PhotoSuggestion({ icon: Icon, text, detail, onAdd, onDismiss }: { icon:
 
 function ReanalyzeButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} disabled={busy} className="flex items-center gap-1 text-xs font-semibold text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 disabled:opacity-60">
+    <button onClick={onClick} disabled={busy} className="flex items-center gap-1 text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-300 disabled:opacity-60">
       <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} /> {busy ? 'Analyzing' : 'Re-analyze'}
     </button>
   )

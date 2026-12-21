@@ -62,7 +62,7 @@ export function TranscriptPending({ m }: { m: Memory }) {
 /** Small caption under AI-made text */
 export function ByAi({ label = 'Transcribed by AI' }: { label?: string }) {
   return (
-    <p className="mt-3 flex items-center justify-end gap-1 text-[11px] font-medium text-stone-400" title="Made by AI. It may have mistakes.">
+    <p className="mt-3 flex items-center justify-end gap-1 text-[11px] font-medium text-stone-500 dark:text-stone-400" title="Made by AI. It may have mistakes.">
       <Sparkles className="h-3 w-3" /> {label}
     </p>
   )

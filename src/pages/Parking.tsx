@@ -34,7 +34,7 @@ export default function ParkingPage() {
                   <p className="muted truncate">{p.note || 'No note'}</p>
                 </div>
                 {p.location && <a href={mapsUrl(p.location)} target="_blank" rel="noreferrer" className="text-orange-600 dark:text-orange-400"><Icon name="map" /></a>}
-                <button onClick={async () => { await db.parking.delete(p.id); toast('Parking spot deleted.', { label: 'Undo', run: () => db.parking.put(p) }, 6000) }} className="p-1 text-stone-400 hover:text-rose-600" aria-label="Delete"><Icon name="trash" className="h-4 w-4" /></button>
+                <button onClick={async () => { await db.parking.delete(p.id); toast('Parking spot deleted.', { label: 'Undo', run: () => db.parking.put(p) }, 6000) }} className="-my-2 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-stone-400 hover:text-rose-600" aria-label="Delete"><Icon name="trash" className="h-4 w-4" /></button>
               </div>
             ))}
           </div>

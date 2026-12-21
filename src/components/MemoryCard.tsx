@@ -23,7 +23,7 @@ export function MemoryCard({ m, showDate = false, showTime = true }: { m: Memory
     <Link to={`/memory/${m.id}`}
       className="block rounded-2xl border border-stone-200 bg-white p-3.5 transition hover:border-stone-300 active:scale-[.99] dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-700">
       {(showDate || showTime) && (
-        <p className="mb-1 text-xs font-medium text-stone-400">
+        <p className="mb-1 text-xs font-medium text-stone-500 dark:text-stone-400">
           {showDate && new Date(m.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' · '}{time(m.createdAt)}
         </p>
       )}
@@ -43,7 +43,7 @@ export function MemoryCard({ m, showDate = false, showTime = true }: { m: Memory
         transcribing ? (
           <p className="flex items-center gap-1.5 text-[15px] font-medium text-orange-600 dark:text-orange-400"><Sparkles className="h-4 w-4 animate-pulse" /> Transcribing…</p>
         ) : (
-          <p className="text-[15px] italic text-stone-400">
+          <p className="text-[15px] italic text-stone-500 dark:text-stone-400">
             {m.audio ? (m.transcription === 'pending' ? 'Voice note · transcribes when online' : 'Voice note') : m.photos.length ? '' : 'Empty note'}
           </p>
         )

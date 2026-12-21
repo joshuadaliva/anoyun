@@ -251,7 +251,7 @@ function CheckinSetting() {
       <h2 className="font-bold">Daily check-in</h2>
       <label className="flex items-start gap-3">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-orange-600" checked={prefs.on} onChange={(e) => save({ on: e.target.checked })} />
-        <span className="text-sm"><b>Swipe cards for today's tasks and events</b><span className="muted block text-xs">Pops up once a day when something is due. Open it anytime from the calendar icon at the top.</span></span>
+        <span className="text-sm"><b>Swipe cards for today's tasks and events</b><span className="muted block text-xs">Pops up once a day when something is due. Open it anytime from the cards icon at the top.</span></span>
       </label>
       {prefs.on && (
         <Field label="Check-in time">

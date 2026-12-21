@@ -47,7 +47,7 @@ export function Bubble({ m, onRetry }: { m: AskMsg; onRetry?: () => void }) {
         )}
         <Sources m={m} />
         {m.role === 'model' && !m.error && !m.offline && (
-          <ReadAloudButton text={m.text} className="-ml-0.5 mt-2 text-xs font-semibold text-stone-400" />
+          <ReadAloudButton text={m.text} className="-ml-0.5 mt-2 text-xs font-semibold text-stone-500 dark:text-stone-400" />
         )}
       </div>
     </div>
@@ -90,7 +90,7 @@ export function Sources({ m }: { m: AskMsg }) {
           className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 px-2 py-0.5 text-xs font-medium text-stone-600 hover:border-orange-300 hover:text-orange-700 dark:border-stone-700 dark:text-stone-300">
           <span className="shrink-0 font-bold text-orange-600 dark:text-orange-400">{c.nums.join(', ') || '•'}</span>
           <span className="min-w-0 truncate">{c.label}</span>
-          {c.day && <span className="shrink-0 text-stone-400">· {c.day}</span>}
+          {c.day && <span className="shrink-0 text-stone-500 dark:text-stone-400">· {c.day}</span>}
         </Link>
       ))}
     </div>

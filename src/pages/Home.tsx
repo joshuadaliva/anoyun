@@ -114,7 +114,7 @@ export default function Home() {
   return (
     <div className="flex min-h-[calc(100svh-9.5rem)] flex-col">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mt-1 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">{greeting()}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">{greeting()}</p>
         <h1 className="mx-auto mt-2 max-w-xs text-[30px] font-bold leading-[1.08] tracking-tight">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={mode === 0 ? 'ask' : 'save'} className="block" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }}>
@@ -146,12 +146,12 @@ export default function Home() {
             if (next === mode) animate(x, -mode * width, spring).then(() => setSettled(true))
             else setMode(next)
           }}>
-          <section className="px-4 pt-4" style={{ width: width || '33.333%', ...fold(0) }} aria-hidden={mode !== 0}>
+          <section className="px-4 pt-4" style={{ width: width || '33.333%', ...fold(0) }} inert={mode !== 0}>
             <AskPane a={asker} active={mode === 0} />
           </section>
 
           {/* Fixed space above the mic: it must not depend on the other panes' height, or it jumps after a swipe */}
-          <section className="flex flex-col items-center px-4 pb-4 pt-6" style={{ width: width || '33.333%', ...fold(1) }} aria-hidden={mode !== 1}>
+          <section className="flex flex-col items-center px-4 pb-4 pt-6" style={{ width: width || '33.333%', ...fold(1) }} inert={mode !== 1}>
             <MicOrb recording={rec.recording} analyser={rec.analyser} onPress={toggleRecord} />
             <div className="flex min-h-24 w-full flex-col items-center">
               <AnimatePresence mode="wait">
@@ -178,7 +178,7 @@ export default function Home() {
               {rec.error && <p className="mt-1 text-sm text-rose-600">{rec.error}</p>}
             </div>
             {!rec.recording && (
-              <div className="mt-1 flex w-full max-w-xs justify-between text-xs font-semibold text-stone-400">
+              <div className="mt-1 flex w-full max-w-xs justify-between text-xs font-semibold text-stone-600 dark:text-stone-400">
                 <button data-nodrag onClick={() => setMode(0)} className="flex items-center gap-0.5 hover:text-stone-600 dark:hover:text-stone-300"><ChevronLeft className="h-4 w-4" /> Ask</button>
                 <button data-nodrag onClick={() => setMode(2)} className="flex items-center gap-0.5 hover:text-stone-600 dark:hover:text-stone-300">Type <ChevronRight className="nudge h-4 w-4" /></button>
               </div>
@@ -186,7 +186,7 @@ export default function Home() {
             <TodayPeek />
           </section>
 
-          <section className="px-4 pt-6" style={{ width: width || '33.333%', ...fold(2) }} aria-hidden={mode !== 2}>
+          <section className="px-4 pt-6" style={{ width: width || '33.333%', ...fold(2) }} inert={mode !== 2}>
             <TypePane active={mode === 2} onBack={() => setMode(1)} />
           </section>
         </motion.div>
@@ -467,7 +467,7 @@ function AskPane({ a, active }: { a: ReturnType<typeof useAsk>; active: boolean 
         {asking ? null : pending ? (
           <motion.div key={cardKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}
             className="card relative w-full text-left" data-nodrag aria-busy>
-            <p className="mb-2.5 text-xs font-medium text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{pending.text}</span></p>
+            <p className="mb-2.5 text-xs font-medium text-stone-500 dark:text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{pending.text}</span></p>
             {/* Placeholder lines while the answer is on its way */}
             <div className="space-y-2" aria-label="Thinking">
               {['w-11/12', 'w-4/5', 'w-2/3'].map((w, i) => <div key={w} className={`h-3 animate-pulse rounded-full bg-stone-100 dark:bg-stone-800 ${w}`} style={{ animationDelay: `${i * 0.15}s` }} />)}
@@ -480,7 +480,7 @@ function AskPane({ a, active }: { a: ReturnType<typeof useAsk>; active: boolean 
               className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200">
               <X className="h-4 w-4" />
             </button>
-            {question && <p className="mb-1.5 pr-7 text-xs font-medium text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{question.text}</span></p>}
+            {question && <p className="mb-1.5 pr-7 text-xs font-medium text-stone-500 dark:text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{question.text}</span></p>}
             {answer.error ? (
               <p className="flex items-start gap-2 text-[15px] leading-relaxed text-red-800 dark:text-red-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> <span>{answer.text}</span>

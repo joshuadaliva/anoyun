@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { differenceInCalendarDays, format, parseISO, setYear } from 'date-fns'
+import { format } from 'date-fns'
 import { db } from '../db'
 import type { Person } from '../types'
 import { ago, peso } from '../lib/format'
+import { nextBirthday } from '../lib/birthday'
 import { MemoryCard } from '../components/MemoryCard'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { Icon } from '../components/Icon'
@@ -12,14 +13,6 @@ import { Field, PageHeader, Sheet } from '../components/ui'
 import { Avatar } from './People'
 import { toast, confirmDelete } from '../store'
 import { Cake } from 'lucide-react'
-
-function nextBirthday(b: string) {
-  const d = parseISO(b.startsWith('--') ? `2000-${b.slice(2)}` : b)
-  const now = new Date()
-  let next = setYear(d, now.getFullYear())
-  if (differenceInCalendarDays(next, now) < 0) next = setYear(d, now.getFullYear() + 1)
-  return { date: next, days: differenceInCalendarDays(next, now) }
-}
 
 export default function PersonDetail() {
   const { id } = useParams()

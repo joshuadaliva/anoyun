@@ -44,7 +44,7 @@ function Group({ title, items, tone = '' }: { title: string; items: Todo[]; tone
   if (!items.length) return null
   return (
     <section className="mt-6">
-      <h2 className={`text-xl font-bold tracking-tight ${tone}`}>{title} <span className="text-xs font-medium text-stone-400">· {items.length}</span></h2>
+      <h2 className={`text-xl font-bold tracking-tight ${tone}`}>{title} <span className="text-xs font-medium text-stone-600 dark:text-stone-400">· {items.length}</span></h2>
       <ul className="mt-2 space-y-1">
         <AnimatePresence initial={false}>
           {items.map((x) => <TodoRow key={x.t.id} x={x} />)}
@@ -72,7 +72,7 @@ export function TodoRow({ x, focus }: { x: Todo; focus?: boolean }) {
       data-focus={focus ? 'true' : undefined}
       className={`flex items-start gap-3.5 rounded-2xl bg-white p-4 dark:bg-stone-900 ${focus ? 'focus-flash' : ''}`}>
       <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !done) }} aria-label={done ? 'Mark not done' : 'Mark done'} aria-pressed={done}
-        className={`mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 transition ${done ? 'border-orange-200 bg-orange-100 text-orange-600 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-400' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
+        className={`tap-area mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 transition ${done ? 'border-orange-200 bg-orange-100 text-orange-600 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-400' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
         {done && <Check className="h-4 w-4" strokeWidth={3} />}
       </button>
       <Link to={`/memory/${m.id}`} className="min-w-0 flex-1">
@@ -85,7 +85,7 @@ export function TodoRow({ x, focus }: { x: Todo; focus?: boolean }) {
           </dl>
         )}
         {done ? (
-          <p className="mt-0.5 text-xs text-stone-400">{doneWhen}{t.owner === 'other' && ` · ${t.person ?? 'Someone'}`}</p>
+          <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{doneWhen}{t.owner === 'other' && ` · ${t.person ?? 'Someone'}`}</p>
         ) : (
           <p className="mt-1.5 text-xs text-stone-500">
             <span className={t.owner === 'me' ? 'font-semibold text-orange-600 dark:text-orange-400' : 'font-semibold text-stone-700 dark:text-stone-300'}>

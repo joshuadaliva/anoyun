@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
@@ -22,8 +22,8 @@ export function PageHeader({ title, subtitle, back = true, right }: {
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
-        {subtitle && <p className="truncate text-[15px] text-stone-500 dark:text-stone-400">{subtitle}</p>}
+        <h1 className="line-clamp-2 text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
+        {subtitle && <p className="text-[15px] text-stone-500 dark:text-stone-400">{subtitle}</p>}
       </div>
       {right && <div className="mt-1 shrink-0">{right}</div>}
     </div>
@@ -33,10 +33,45 @@ export function PageHeader({ title, subtitle, back = true, right }: {
 /** Bottom sheet: slides up, drag the handle (or swipe down) to close */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const drag = useDragControls()
+  const panel = useRef<HTMLDivElement>(null)
+  // What was focused before the sheet opened. Read while rendering: an autoFocus field inside takes focus before effects run
+  const opener = useRef<Element | null>(null)
+  const wasOpen = useRef(false)
+  if (open !== wasOpen.current) {
+    wasOpen.current = open
+    if (open) opener.current = document.activeElement
+  }
+  // Keyboard and screen readers: move into the sheet when it opens, back to the button when it closes
+  useEffect(() => {
+    if (!open) return
+    const el = panel.current
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true })
+    return () => {
+      const now = document.activeElement
+      const back = opener.current
+      // Not when something else already took focus, and never into a text box (it would pop up the phone keyboard)
+      if (now && now !== document.body && !el?.contains(now)) return
+      if (back instanceof HTMLElement && !back.matches('input,textarea,select')) back.focus({ preventScroll: true })
+    }
+  }, [open])
+  /** Tab goes around inside the sheet instead of into the page behind it */
+  function keepTabInside(e: KeyboardEvent<HTMLDivElement>) {
+    const el = panel.current
+    if (e.key !== 'Tab' || !el?.contains(e.target as Node)) return
+    const all = [...el.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')]
+      .filter((x) => x.getClientRects().length > 0)
+    const first = all[0]
+    const last = all[all.length - 1]
+    if (!first) return e.preventDefault()
+    if (e.shiftKey ? e.target === first || e.target === el : e.target === last) {
+      e.preventDefault()
+      ;(e.shiftKey ? last : first).focus()
+    }
+  }
   useEffect(() => {
     if (!open) return
     // Escape in a full-screen photo opened from the sheet closes only the photo
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role=dialog][aria-label=Photo]') && onClose()
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role=dialog][aria-label=Photo]') && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
@@ -47,10 +82,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal aria-label={title}>
           <motion.div className="absolute inset-0 bg-stone-950/40" onClick={onClose}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
-          <motion.div
+          <motion.div ref={panel} tabIndex={-1} onKeyDown={keepTabInside}
             // Bottom padding = normal padding + the phone's gesture/nav bar (pb-safe alone dropped it to 0 in a browser tab)
             style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom))' }}
-            className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pt-2 sm:rounded-3xl dark:bg-stone-900"
+            className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white outline-none p-5 pt-2 sm:rounded-3xl dark:bg-stone-900"
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={spring}
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) onClose() }}>

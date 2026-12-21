@@ -23,6 +23,7 @@ const SPOTS: Array<[number, number, number]> = [
 ]
 const RINGS = [27.7, 50.3, 72.8, 95.4] // diameters, % of the square
 const CENTER_TOP = 50
+const INSETS = 'env(safe-area-inset-top) - env(safe-area-inset-bottom)'
 
 /** A zero-size point at (left, top); whatever is inside is centered on that point. Uses flexbox, not CSS
  *  translate, so it lines up on every phone browser. */
@@ -32,13 +33,17 @@ function At({ left, top, children }: { left: string; top: string; children: Reac
 
 export const DEFAULT_ORBIT: LucideIcon[] = [FileText, CalendarDays, SquareCheck, AudioLines, ImageIcon, MapPin]
 
-export function RingsEmpty({ icon: Center, orbit = DEFAULT_ORBIT, title, hint, action }: {
+export function RingsEmpty({ icon: Center, orbit = DEFAULT_ORBIT, title, hint, action, fit }: {
   icon: LucideIcon; orbit?: LucideIcon[]; title: string; hint?: ReactNode; action?: ReactNode
+  /** Timeline: shrink the drawing on shorter screens so the button stays above the bottom bar */
+  fit?: boolean
 }) {
   return (
     // Compact: a modest drawing, then the text right under it (user found the full-height version too tall)
-    <div className="relative -mx-4 flex flex-col justify-center overflow-hidden px-4 pb-6 pt-14 text-center">
-      <div aria-hidden className="relative mx-auto aspect-square w-full max-w-[230px]">
+    <div className="relative -mx-4 flex flex-col justify-center overflow-hidden px-4 pb-6 pt-14 text-center"
+      style={fit ? { paddingTop: `clamp(0.5rem, calc(100dvh - 850px - ${INSETS}), 3.5rem)` } : undefined}>
+      <div aria-hidden className={`relative mx-auto aspect-square w-full max-w-[230px] ${fit ? '@container [@media(max-height:689px)]:hidden' : ''}`}
+        style={fit ? { width: `clamp(4rem, calc(100dvh - 620px - ${INSETS}), 230px)` } : undefined}>
         {RINGS.map((d, i) => (
           // Rings: sized by width; centered on the middle point with negative margins (no translate)
           <motion.span key={d} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: i * 0.06 }}
@@ -51,7 +56,7 @@ export function RingsEmpty({ icon: Center, orbit = DEFAULT_ORBIT, title, hint, a
             <At key={i} left={`${x}%`} top={`${y}%`}>
               <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, y: [0, -4, 0] }}
                 transition={{ opacity: { delay: 0.15 + i * 0.05 }, scale: { delay: 0.15 + i * 0.05 }, y: { duration: 3.4 + i * 0.3, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 } }}
-                className="flex shrink-0 items-center justify-center rounded-xl border border-stone-200/80 bg-white text-stone-500 shadow-[0_2px_8px_-2px_rgb(28_25_23/0.12)] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400"
+                className="flex shrink-0 items-center justify-center rounded-xl border @max-[170px]:hidden border-stone-200/80 bg-white text-stone-500 shadow-[0_2px_8px_-2px_rgb(28_25_23/0.12)] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400"
                 style={{ width: s, height: s }}>
                 <I style={{ width: s * 0.48, height: s * 0.48 }} strokeWidth={1.75} />
               </motion.span>

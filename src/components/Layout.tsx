@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation, useOutlet } from 'react-router'
+import { Link, useLocation, useOutlet } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { History, House, Search, Settings, Users, WifiOff } from 'lucide-react'
@@ -15,7 +15,7 @@ import { spring } from './ui'
 
 const tabs = [
   { to: '/', icon: House, label: 'Home' },
-  { to: '/timeline', icon: History, label: 'Timeline', also: ['/where', '/checks', '/parking', '/debts', '/facts', '/search'] },
+  { to: '/timeline', icon: History, label: 'Timeline', also: ['/tasks', '/events', '/notes', '/starred', '/where', '/checks', '/parking', '/debts', '/facts', '/search'] },
   { to: '/people', icon: Users, label: 'People' },
 ]
 
@@ -98,7 +98,7 @@ export function Layout() {
               <motion.div key="update" layout initial={{ opacity: 0, y: 20, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
                 className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white">
                 A new version is ready.
-                <button onClick={() => updateServiceWorker(true)} className="rounded-lg bg-white/20 px-2.5 py-1 font-bold">Update</button>
+                <button onClick={() => updateServiceWorker(true)} className="rounded-lg bg-white px-2.5 py-1 font-bold text-orange-700">Update</button>
               </motion.div>
             )}
             {toasts.map((t) => (
@@ -174,17 +174,20 @@ function BottomNav({ active, backupDue }: { active: number; backupDue: boolean }
         {tabs.map((t, i) => {
           const on = i === active
           return (
-            <NavLink key={t.to} to={t.to} aria-label={t.label} aria-current={on ? 'page' : undefined}
+            <Link key={t.to} to={t.to} aria-label={t.label} aria-current={on ? 'page' : undefined}
               onClick={() => navigator.vibrate?.(8)}
               className="flex h-16 flex-1 flex-col items-center pt-[6px]">
               {/* Icons line up with the circle; the active one hides because the circle shows it */}
-              <motion.span className="relative flex h-10 items-center text-stone-400 dark:text-stone-500" initial={false}
+              <motion.span className="flex h-10 items-center text-stone-400 dark:text-stone-500" initial={false}
                 animate={on ? { opacity: 0, scale: 0.6 } : { opacity: 1, scale: 1 }} transition={spring}>
-                <t.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
-                {t.to === '/timeline' && backupDue && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-orange-500 ring-2 ring-white dark:ring-stone-900" />}
+                {/* The dot is placed against the icon itself, so it sits on its corner */}
+                <span className="relative">
+                  <t.icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
+                  {t.to === '/timeline' && backupDue && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-orange-500 ring-2 ring-white dark:ring-stone-900" />}
+                </span>
               </motion.span>
               <span className={`mt-1 text-[11px] leading-none transition-colors ${on ? 'font-bold text-stone-900 dark:text-white' : 'font-medium text-stone-500 dark:text-stone-400'}`}>{t.label}</span>
-            </NavLink>
+            </Link>
           )
         })}
       </div>

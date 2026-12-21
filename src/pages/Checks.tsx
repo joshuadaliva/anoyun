@@ -99,7 +99,7 @@ export default function Checks() {
                   <TIcon className="h-4 w-4 shrink-0 text-stone-400" />
                   <span className="flex-1 font-medium">{t?.label ?? 'Deleted button'}</span>
                   <span className="muted">{l.date === today ? '' : prettyDay(l.date) + ', '}{time(l.at)}</span>
-                  <button onClick={async () => { await db.checkLogs.delete(l.id); toast(`${t?.label ?? 'Log'} at ${time(l.at)} removed.`, { label: 'Undo', run: () => db.checkLogs.put(l) }, 6000) }} className="p-1 text-stone-400 hover:text-rose-600" aria-label="Delete log"><Icon name="x" className="h-4 w-4" /></button>
+                  <button onClick={async () => { await db.checkLogs.delete(l.id); toast(`${t?.label ?? 'Log'} at ${time(l.at)} removed.`, { label: 'Undo', run: () => db.checkLogs.put(l) }, 6000) }} className="-my-2.5 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-stone-400 hover:text-rose-600" aria-label="Delete log"><Icon name="x" className="h-4 w-4" /></button>
                 </div>
               )
             })}

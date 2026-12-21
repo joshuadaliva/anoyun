@@ -101,7 +101,7 @@ export default function Timeline() {
     <div>
       <h1 className="pt-4 text-[28px] font-bold leading-tight tracking-tight">Timeline</h1>
 
-      <div ref={stripRef}><WeekStrip selected={picked} onPick={pickDay} /></div>
+      <div ref={stripRef}><WeekStrip selected={picked} onPick={pickDay} upcoming={events && [...events.groups.values()].flat()} /></div>
       <BackToWeek target={stripRef} />
 
       <BackupNudge />
@@ -166,14 +166,14 @@ function DaySection({ day, list, flash, first }: { day: string; list: Entry[]; f
   // First day sits closer to the cards above; later days keep a bigger gap so each day stands apart
   return (
     <section id={`day-${day}`} className={`${first ? 'mt-2' : 'mt-6'} scroll-mt-28`}>
-      <header className={`sticky top-14 z-10 -mx-4 flex items-baseline gap-2 px-4 py-2 transition-colors duration-500 ${flash ? 'bg-orange-100 dark:bg-orange-500/15' : 'bg-paper/95 dark:bg-[#12100e]/95'}`}>
+      <header className={`sticky top-14 z-10 -mx-4 flex items-baseline gap-2 px-4 py-2 transition-colors duration-500 ${flash ? 'bg-orange-100 dark:bg-orange-500/15' : 'bg-paper dark:bg-[#12100e]'}`}>
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-        <span className="text-xs font-medium text-stone-400">{sub} · {list.length}</span>
+        <span className="text-xs font-medium text-stone-600 dark:text-stone-400">{sub} · {list.length}</span>
       </header>
       <ol className="mt-1 space-y-2">
         {list.map((e, i) => (
           <ScrollReveal as="li" key={e.id} i={i} className="flex gap-3">
-            <time className={`w-[3.6rem] shrink-0 whitespace-nowrap text-right text-[11px] font-medium tabular-nums leading-tight text-stone-400 pt-4`}>
+            <time className={`w-[3.6rem] shrink-0 whitespace-nowrap text-right text-[11px] font-medium tabular-nums leading-tight text-stone-600 dark:text-stone-400 pt-4`}>
               {time(e.ts)}
             </time>
             <div className="min-w-0 flex-1">{e.kind === 'note' ? <MemoryCard m={e.m} showTime={false} /> : <EventRow e={e} />}</div>

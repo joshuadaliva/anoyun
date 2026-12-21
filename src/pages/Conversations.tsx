@@ -67,10 +67,10 @@ export default function Conversations() {
                     <Link to={`/ask?c=${c.id}`} className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-2">
                         <p className="min-w-0 flex-1 truncate font-semibold">{c.title}</p>
-                        <span className="shrink-0 text-xs text-stone-400">{when(c.updatedAt)}</span>
+                        <span className="shrink-0 text-xs text-stone-500 dark:text-stone-400">{when(c.updatedAt)}</span>
                       </div>
                       <p className="muted mt-0.5 line-clamp-2 text-[13px]">{last ? last.text : 'No answer yet'}</p>
-                      <p className="mt-1.5 text-xs font-medium text-stone-400">{questions} {questions === 1 ? 'question' : 'questions'}</p>
+                      <p className="mt-1.5 text-xs font-medium text-stone-500 dark:text-stone-400">{questions} {questions === 1 ? 'question' : 'questions'}</p>
                     </Link>
                     <button onClick={() => remove(c)} className="icon-btn -mr-1 h-9 w-9 shrink-0 text-stone-400 hover:text-red-600" aria-label={`Delete “${c.title}”`}>
                       <Trash2 className="h-4 w-4" />
@@ -100,7 +100,7 @@ export function RecentConversations({ exclude }: { exclude?: string | null }) {
             <Link to={`/ask?c=${c.id}`} className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-stone-50 dark:hover:bg-stone-800/60">
               <MessagesSquare className="h-4 w-4 shrink-0 text-stone-400" />
               <span className="min-w-0 flex-1 truncate text-sm">{c.title}</span>
-              <span className="shrink-0 text-xs text-stone-400">{when(c.updatedAt)}</span>
+              <span className="shrink-0 text-xs text-stone-500 dark:text-stone-400">{when(c.updatedAt)}</span>
             </Link>
           </li>
         ))}

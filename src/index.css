@@ -55,6 +55,11 @@
 @utility head-btn-on {
   @apply border-orange-200 bg-orange-100 text-orange-700 hover:border-orange-300 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300;
 }
+/* Small control, finger-sized tap area: adds 8px on every side without changing how it looks (28px -> 44px) */
+@utility tap-area {
+  position: relative;
+  &::after { content: ""; position: absolute; inset: -8px; }
+}
 @utility icon-btn {
   @apply inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 active:scale-90 dark:text-stone-300 dark:hover:bg-stone-800;
 }
