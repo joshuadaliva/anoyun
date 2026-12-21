@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/* Dark mode follows the .dark class on <html> (set from Settings, or the phone when on "System") */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design: warm neutrals (stone) + one solid accent (orange). Flat surfaces, thin borders,
+ * no gradients, no glow, no blur. Personality comes from type and motion, not effects.
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #faf7f2;
+  --color-ink: #1c1917;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  /* Long text with no spaces (links, keyboard mashing) wraps instead of running off the screen */
+  body { overflow-wrap: break-word; }
+  body { @apply bg-paper text-ink antialiased dark:bg-[#12100e] dark:text-stone-100; }
+  h1, h2 { font-family: var(--font-display); }
+  input, textarea, select { font-size: 16px; } /* stop iOS zoom on focus */
+  ::selection { @apply bg-orange-200 text-ink; }
+}
+
+/* ---------- Surfaces ---------- */
+@utility card {
+  @apply rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900;
+}
+/* Solid bar/panel surface (headers, nav, segmented controls) */
+@utility glass {
+  @apply border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900;
+}
+
+/* ---------- Buttons ---------- */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 select-none active:scale-[.97] disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-orange-500 text-white hover:bg-orange-600 active:bg-orange-700;
+}
+@utility btn-ghost {
+  @apply btn bg-stone-100 text-stone-800 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700;
+}
+@utility btn-danger {
+  @apply btn bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300;
+}
+/* Header buttons (check-in, search, settings): white circles; the one for where you are is soft orange */
+@utility head-btn {
+  @apply inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 transition hover:border-stone-300 active:scale-90 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-700;
+}
+@utility head-btn-on {
+  @apply border-orange-200 bg-orange-100 text-orange-700 hover:border-orange-300 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300;
+}
+@utility icon-btn {
+  @apply inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-700 transition hover:bg-stone-100 active:scale-90 dark:text-stone-300 dark:hover:bg-stone-800;
+}
+
+/* ---------- Forms ---------- */
+@utility input {
+  @apply w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-ink transition placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-semibold text-stone-500 dark:text-stone-400;
+}
+
+/* ---------- Chips & text ---------- */
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 transition dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300;
+}
+@utility chip-on {
+  @apply chip border-orange-500 bg-orange-500 text-white dark:border-orange-500 dark:bg-orange-500 dark:text-white;
+}
+@utility muted {
+  @apply text-sm text-stone-500 dark:text-stone-400;
+}
+@utility section-title {
+  @apply mb-2.5 mt-7 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400;
+}
+/* Accent word in headings (solid, no gradient) */
+@utility text-gradient {
+  @apply text-orange-500;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Mic orb rings */
+@keyframes ring { 0% { transform: scale(.9); opacity: .5; } 100% { transform: scale(1.7); opacity: 0; } }
+.orb-ring { animation: ring 2.8s cubic-bezier(.2, .6, .3, 1) infinite; }
+@keyframes nudge { 0%, 100% { transform: translateX(0); opacity: .5; } 50% { transform: translateX(5px); opacity: 1; } }
+.nudge { animation: nudge 1.6s ease-in-out infinite; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(249 115 22 / .45); } 100% { box-shadow: 0 0 0 22px rgb(249 115 22 / 0); } }
+.recording-pulse { animation: pulse-ring 1.2s ease-out infinite; }
+@keyframes speak-bar { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+.speak-bar { height: 30%; animation: speak-bar .9s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-ring, .nudge, .recording-pulse { animation: none; }
+  .speak-bar { animation: none; height: 70%; }
+}
+
+/* "Open the exact entry": the row the link pointed at glows orange for a moment */
+@keyframes focus-flash {
+  0%, 60% { box-shadow: 0 0 0 2px var(--color-orange-500); background-color: color-mix(in oklab, var(--color-orange-500) 10%, transparent); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
+.focus-flash { animation: focus-flash 2.6s ease-out 0.3s both; border-radius: 0.875rem; }

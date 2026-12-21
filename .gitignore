@@ -1,0 +1,31 @@
+# Installed packages (npm install brings them back)
+node_modules/
+
+# Build output (npm run build makes it again)
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# Vercel's link to your project on this computer
+.vercel/
+
+# Secrets and local settings: never upload these
+.env
+.env.*
+*.local
+*.pem
+.claude/settings.local.json
+
+# Promo videos, posters and zips (123 MB): too big for the code repository
+promo/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and system files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp

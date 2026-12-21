@@ -1,0 +1,8 @@
+# Not needed to build or run the app (keeps deploy uploads small)
+promo
+node_modules
+dist
+dev-dist
+*.local
+*.tsbuildinfo
+.vercel

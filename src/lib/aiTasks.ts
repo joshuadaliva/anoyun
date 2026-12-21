@@ -1,0 +1,261 @@
+import { format } from 'date-fns'
+import { db } from '../db'
+import type { ExtractedTask, Extraction, FoundDate, Memory } from '../types'
+import { AiError, generateJson, inlinePart } from './ai'
+import { toWav } from './wav'
+import { sameItem } from './plans'
+
+const today = () => format(new Date(), "EEEE, MMMM d, yyyy 'at' h:mm a")
+
+// ---------- Voice transcription ----------
+
+const TRANSCRIBE_PROMPT = `Transcribe this audio exactly as spoken.
+The speaker may use Filipino, English, or Taglish (mixed). Keep the original language and words, do not translate.
+Add natural punctuation. If several people talk, start each speaker's turn on a new line.
+If there is no speech, return an empty transcript.`
+
+export async function transcribe(audio: Blob): Promise<string> {
+  const run = async (blob: Blob) => {
+    const r = await generateJson<{ transcript: string }>({
+      parts: [{ text: TRANSCRIBE_PROMPT }, await inlinePart(blob)],
+      schema: { type: 'object', properties: { transcript: { type: 'string' } }, required: ['transcript'] },
+      temperature: 0,
+    })
+    return (r.transcript ?? '').trim()
+  }
+  try {
+    return await run(audio)
+  } catch (e) {
+    // Browsers record WebM/MP4; if Gemini rejects the container, convert to WAV and retry
+    if (e instanceof AiError && e.kind === 'other' && !audio.type.includes('wav')) {
+      return run(await toWav(audio))
+    }
+    throw e
+  }
+}
+
+// ---------- Photo to text ----------
+
+export async function readPhoto(photo: Blob): Promise<{ text: string; description: string }> {
+  const r = await generateJson<{ text: string; description: string }>({
+    parts: [
+      { text: 'Read this photo. "text": every readable word (receipts, whiteboards, letters, signs, screens), keeping line breaks; empty if there is none. "description": one short sentence describing the photo.' },
+      await inlinePart(photo),
+    ],
+    schema: { type: 'object', properties: { text: { type: 'string' }, description: { type: 'string' } }, required: ['text', 'description'] },
+    temperature: 0,
+  })
+  return { text: (r.text ?? '').trim(), description: (r.description ?? '').trim() }
+}
+
+// ---------- Auto-extraction ----------
+
+const QUOTE = 'The words in WRITER\'S WORDS that this comes from, copied exactly (e.g. "bayaran ko to bukas"). Empty string if it appears only in TEXT FROM PHOTOS.'
+
+const EXTRACT_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', description: 'A short title (max 8 words) in the same language as the note' },
+    people: { type: 'array', items: { type: 'string' }, description: 'Names of people mentioned (not the writer). Use names from the known list when they match.' },
+    tasks: {
+      type: 'array',
+      description: 'TASKS: actions someone must do and can check off when finished: promises, to-dos, errands, paying a bill, buying, sending, submitting, calling. owner=me if the writer must do it, other if someone promised to do it for the writer. Each thing goes in tasks OR dates, never both: if it is an action to complete, it is a task only. Anything the writer must act on by a date is a TASK even when phrased like an event: enrolling, registering, applying, paying (tuition, bills, fees), submitting (requirements, documents, forms), renewing (IDs, licenses, passports). E.g. "mamaya ang enrollment", "enrollment namin sa Lunes", "deadline ng requirements bukas" are tasks, with due set to that date.',
+      items: {
+        type: 'object',
+        properties: {
+          text: { type: 'string' },
+          owner: { type: 'string', enum: ['me', 'other'] },
+          person: { type: 'string' },
+          due: { type: 'string', description: 'yyyy-MM-dd or yyyy-MM-ddTHH:mm, resolved from relative words like "bukas"/"tomorrow". Omit if unknown.' },
+          quote: { type: 'string', description: QUOTE },
+        },
+        required: ['text', 'owner', 'quote'],
+      },
+    },
+    dates: {
+      type: 'array',
+      description: 'EVENTS: things that happen on a date, which the writer attends or should know about but does not check off: appointments (dentist, doctor), meetings, birthdays, anniversaries, trips, parties, holidays, classes. Only things the writer just attends or needs to know about. Never put enrollment, registration, payments, submissions or renewals here (those are tasks), and never repeat a task here. date = yyyy-MM-dd, or yyyy-MM-ddTHH:mm if a time is stated. what = a short description in the note\'s language.',
+      items: { type: 'object', properties: { date: { type: 'string' }, what: { type: 'string' }, quote: { type: 'string', description: QUOTE } }, required: ['date', 'what', 'quote'] },
+    },
+    tags: { type: 'array', items: { type: 'string' }, description: 'Up to 4 short lowercase topic tags in English' },
+    placement: {
+      type: 'object',
+      description: 'Only if the note says where an object was put/left, e.g. "Nilagay ko ang susi sa drawer"',
+      properties: { item: { type: 'string' }, location: { type: 'string' } },
+      required: ['item', 'location'],
+    },
+    parking: {
+      type: 'object',
+      description: 'Only if the writer says where THEY parked a vehicle, e.g. "Nag-park ako sa B2, pillar 14". spot = the place, as said.',
+      properties: { spot: { type: 'string' } },
+      required: ['spot'],
+    },
+    debt: {
+      type: 'object',
+      description: 'Only if money or an item was lent/borrowed. owedToMe = they owe the writer; iOwe = the writer owes them.',
+      properties: {
+        person: { type: 'string' },
+        direction: { type: 'string', enum: ['owedToMe', 'iOwe'] },
+        amount: { type: 'number' },
+        item: { type: 'string' },
+        purpose: { type: 'string' },
+      },
+      required: ['person', 'direction'],
+    },
+  },
+  required: ['people', 'tasks', 'dates', 'tags'],
+}
+
+/** What the AI found in a note: `ai` is stored on the note; `tasks` / `dates` go to their own tables (lib/planStore.ts saveFound) */
+export interface Found { ai: Extraction; tasks: ExtractedTask[]; dates: FoundDate[] }
+
+export async function extract(m: Memory): Promise<Found> {
+  const known = (await db.people.toArray()).map((p) => p.name)
+  const checkTypes = await db.checkTypes.orderBy('order').toArray()
+  // Routine checks are matched only against the user's own buttons (never invented)
+  const schema = checkTypes.length ? {
+    ...EXTRACT_SCHEMA,
+    properties: {
+      ...EXTRACT_SCHEMA.properties,
+      checks: {
+        type: 'array',
+        description: 'ids of routine checks the note says the writer ALREADY DID (past or just now, e.g. "uminom na ako ng gamot", "naka-lock na ang pinto"). Not plans, not questions, not someone else.',
+        items: { type: 'string', enum: checkTypes.map((c) => c.id) },
+      },
+    },
+  } : EXTRACT_SCHEMA
+  // Tasks / events are automatic when they come from your own words (typed text + voice), or when the note is photos only.
+  // The photo text is shown too, so "bayaran ko 'to" + a photo of the bill becomes one task with the bill's
+  // due date. Each item must quote the words it came from, and the quote is checked against your words
+  // here in code: no real quote = it came from the photos = a suggestion. (The AI's own judgment alone was not reliable.)
+  const own = [m.text?.trim(), m.transcript?.trim()].filter(Boolean).join('\n\n')
+  const photoText = m.photoText?.trim() ?? ''
+  type Item = { quote?: string }
+  type Raw = Omit<Extraction, 'handled' | 'at' | 'tasks' | 'dates'> & { tasks?: Array<ExtractedTask & Item>; dates?: Array<FoundDate & Item> }
+  const body = [
+    `WRITER'S WORDS (typed or spoken by the writer):\n${own || '(none, only photos)'}`,
+    photoText && `TEXT FROM PHOTOS (read from attached screenshots, receipts, papers; NOT the writer's words):\n${photoText}`,
+  ].filter(Boolean).join('\n\n')
+  const r = await generateJson<Raw>({
+    system: 'You organize personal notes for a forgetful person. Notes may be in Filipino, English, or Taglish. Only extract what is actually stated. Never invent.',
+    parts: [{
+      text: `Today is ${today()}. This note was written on ${format(new Date(m.date + 'T12:00'), 'EEEE, MMMM d, yyyy')}; resolve relative dates against that day.
+Known people: ${known.join(', ') || '(none yet)'}
+Routine checks (id = label): ${checkTypes.map((c) => `${c.id} = ${c.label}`).join('; ') || '(none)'}
+
+Rules for this note:
+- List tasks and dates from BOTH parts. When the writer's words point at something in the photos ("bayaran ko 'to", "eto yung schedule"), make ONE item and fill in details (amount, name, which bill or assignment) from the photo text, with quote = the writer's words.
+- Dates: the writer's own date ALWAYS wins ("bukas", "sa Lunes" = when they plan to do it). Use a date from the photos only when the writer gave none. If the photo shows a different deadline, keep the writer's date as due and add the deadline to the text, e.g. "Gawin ang essay (due Dec 22)". Never make a second item for that deadline.
+- quote must be copied from WRITER'S WORDS. Things only in the photos get quote "".
+- If the same thing appears in more than one photo (front and back of one bill, two screenshots of one invite), or in both the words and a photo, make only ONE item. Different things on the same topic (3 exams on one schedule, 2 different bills) stay separate items.
+- If there are no writer's words, list the tasks and dates the photos show.
+- From TEXT FROM PHOTOS, only take things MEANT FOR THE WRITER: their bills and payment due dates, their assignments, homework and deadlines, their appointments, invitations addressed to them, their tickets, bookings and schedules. Each photo can be about something different; judge each one on its own.
+- Never take dates that are only mentioned in articles, news, social media posts, ads, announcements for the public, or other general reading (e.g. "the concert is on Jan 5" in an article). That text is kept for search; it is not a task or event.
+- title, placement, parking, debt and checks come from the writer's words (title may use the photos only when there are no words).
+
+${body}`,
+    }],
+    schema,
+  })
+
+  const checkIds = new Set(checkTypes.map((c) => c.id))
+  const said = fromWords(own)
+  const tasks = dedupe((r.tasks ?? []).filter((t) => t.text?.trim()).map(({ quote, ...t }) => ({ t, mine: said(quote) })), (x) => x.t.text, (x) => x.t.due, (x, w) => ({ ...x, t: { ...x.t, due: w } }))
+  const dates = dedupe((r.dates ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d.date)).map(({ quote, ...d }) => ({ d, mine: said(quote) })), (x) => x.d.what, (x) => x.d.date, (x, w) => ({ ...x, d: { ...x.d, date: w } }))
+  // Photos only, no words: the photos ARE the note, so what they show is created automatically.
+  // Words + photos: the words decide; photo things the words don't mention are only suggestions.
+  const photoOnly = !own
+  const auto = (x: { mine: boolean }) => photoOnly || x.mine
+  return {
+    ai: {
+      title: r.title?.trim() || undefined,
+      people: [...new Set((r.people ?? []).map((p) => p.trim()).filter(Boolean))],
+      photoTasks: tasks.filter((x) => !auto(x)).map((x) => x.t),
+      photoDates: dates.filter((x) => !auto(x)).map((x) => x.d),
+      tags: [...new Set((r.tags ?? []).map((t) => t.toLowerCase().replace(/^#/, '').trim()).filter(Boolean))].slice(0, 4),
+      // Never filed from a photo alone
+      placement: !photoOnly && r.placement?.item && r.placement.location ? r.placement : undefined,
+      debt: !photoOnly && r.debt?.person && (r.debt.amount || r.debt.item) ? r.debt : undefined,
+      checks: photoOnly ? [] : [...new Set((r.checks ?? []).filter((id) => checkIds.has(id)))],
+      parking: !photoOnly && r.parking?.spot?.trim() ? { spot: r.parking.spot.trim() } : undefined,
+      handled: [],
+      at: Date.now(),
+    },
+    tasks: tasks.filter(auto).map((x) => ({ text: x.t.text.trim(), owner: x.t.owner, person: x.t.person, due: x.t.due })),
+    dates: dates.filter(auto).map((x) => ({ date: x.d.date, what: x.d.what.trim() })),
+  }
+}
+
+/**
+ * The same item listed twice (e.g. once per photo of the same bill) is kept once.
+ * Same = sameItem() wording AND the same day (or one has no date). Keeps the one from your own words,
+ * then the one with a date, then the one with a time. Different bills / different exams stay separate.
+ */
+export function dedupe<T extends { mine: boolean }>(list: T[], text: (x: T) => string, when: (x: T) => string | undefined,
+  withWhen: (x: T, w: string) => T = (x) => x): T[] {
+  const score = (x: T) => (x.mine ? 4 : 0) + (when(x) ? 2 : 0) + (when(x)?.includes('T') ? 1 : 0)
+  const out: T[] = []
+  for (const x of list) {
+    const i = out.findIndex((y) => {
+      const a = when(x)?.slice(0, 10), b = when(y)?.slice(0, 10)
+      return (!a || !b || a === b) && sameItem(text(x), text(y))
+    })
+    if (i < 0) { out.push(x); continue }
+    const [keep, drop] = score(x) > score(out[i]) ? [x, out[i]] : [out[i], x]
+    // Keep the better one, but don't lose the other's date/time (e.g. your words + the date from the photo)
+    let merged = { ...keep, mine: keep.mine || drop.mine }
+    const kw = when(keep), dw = when(drop)
+    if (dw && (!kw || (!kw.includes('T') && dw.includes('T')))) merged = withWhen(merged, dw)
+    out[i] = merged
+  }
+  return out
+}
+
+/** Is this quote really from the writer's words? Most of its words must appear there (small wording slips allowed). */
+export function fromWords(own: string) {
+  const words = (x: string) => x.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean)
+  const mine = new Set(words(own))
+  return (quote?: string) => {
+    // Tiny words ("sa", "ko", "to") prove nothing, so only words of 4+ letters count ("mga", "ang" are too common too)
+    const q = words(quote ?? '').filter((w) => w.length >= 4)
+    if (!q.length || !mine.size) return false
+    return q.filter((w) => mine.has(w)).length / q.length >= 0.75
+  }
+}
+
+// ---------- Natural-language commands ("Inutang ni Mark ang 500…") ----------
+
+export interface Command {
+  kind: 'placement' | 'debt' | 'none'
+  item?: string
+  location?: string
+  person?: string
+  direction?: 'owedToMe' | 'iOwe'
+  amount?: number
+  itemName?: string
+  purpose?: string
+  due?: string
+}
+
+export async function parseCommand(text: string): Promise<Command> {
+  return generateJson<Command>({
+    system: 'You turn one short sentence (Filipino, English, or Taglish) into structured data. Never invent values.',
+    parts: [{ text: `Today is ${today()}.\nSentence: ${text}` }],
+    schema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['placement', 'debt', 'none'], description: 'placement = where an object was put; debt = money/item lent or borrowed' },
+        item: { type: 'string', description: 'placement: the object' },
+        location: { type: 'string', description: 'placement: where it is' },
+        person: { type: 'string', description: 'debt: the other person' },
+        direction: { type: 'string', enum: ['owedToMe', 'iOwe'], description: 'owedToMe = they owe the speaker / borrowed from the speaker; iOwe = the speaker owes them' },
+        amount: { type: 'number', description: 'debt: money amount in pesos' },
+        itemName: { type: 'string', description: 'debt: borrowed object, if not money' },
+        purpose: { type: 'string' },
+        due: { type: 'string', description: 'debt due date yyyy-MM-dd, if stated' },
+      },
+      required: ['kind'],
+    },
+    temperature: 0,
+  })
+}
