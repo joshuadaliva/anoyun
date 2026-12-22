@@ -25,6 +25,7 @@ const Tasks = lazy(() => import('./pages/Tasks'))
 const Events = lazy(() => import('./pages/Events'))
 const Starred = lazy(() => import('./pages/Starred'))
 const Notes = lazy(() => import('./pages/Notes'))
+const Info = lazy(() => import('./pages/Info'))
 
 const router = createBrowserRouter([
   {
@@ -51,6 +52,9 @@ const router = createBrowserRouter([
       { path: '/starred', element: <Starred /> },
       { path: '/notes', element: <Notes /> },
       { path: '/settings', element: <Settings /> },
+      { path: '/privacy', element: <Info page="privacy" /> },
+      { path: '/terms', element: <Info page="terms" /> },
+      { path: '/help', element: <Info page="help" /> },
       { path: '/ask', element: <Ask /> },
       { path: '/conversations', element: <Conversations /> },
       { path: '/tools', element: <Navigate to="/timeline" replace /> },

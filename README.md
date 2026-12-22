@@ -183,7 +183,7 @@ Everything lives only on your phone. If you clear your browser data or lose the 
 ## Privacy
 
 - **No account and no server.** Your notes, voice recordings, and photos are stored in your browser's storage (IndexedDB) on your device only.
-- **AI calls go straight from your phone to Google Gemini** with your own key, only for the note being processed or the question you asked.
+- **AI calls go straight from your phone to Google Gemini** with your own key: your recordings, photos, and the text of what you save (so Ask can find it), plus the questions you ask. On Google's free plan, Google may use this to improve its products. Without a key, nothing is sent to the AI. Details are in the app: **Settings → Privacy Policy**.
 - **Sensitive facts** in the Facts vault are encrypted with your PIN and are never sent to the AI.
 - **Backups** are a file you control. The API key is never included.
 

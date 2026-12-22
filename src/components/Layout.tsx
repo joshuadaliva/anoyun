@@ -46,6 +46,8 @@ export function Layout() {
   })
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
   const hideNav = /^\/(capture|memory|ask|conversations)/.test(pathname)
+  // Readable before the welcome slides are finished (the last slide links to them)
+  const isInfo = /^\/(privacy|terms|help)\/?$/.test(pathname)
   useCheckinAutoOpen(onboarded === true)
   const isActive = (t: (typeof tabs)[number]) => (t.to === '/' ? pathname === '/' : pathname.startsWith(t.to) || !!t.also?.some((p) => pathname.startsWith(p)))
 
@@ -53,7 +55,7 @@ export function Layout() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>{onboarded === false && <motion.div exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.35 }}><Welcome /></motion.div>}</AnimatePresence>
+      <AnimatePresence>{onboarded === false && !isInfo && <motion.div exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.35 }}><Welcome /></motion.div>}</AnimatePresence>
 
       <div className="mx-auto min-h-dvh max-w-lg">
         {/* Solid (not see-through) so scrolled content never shows behind it */}

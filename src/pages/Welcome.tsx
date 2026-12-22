@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ArrowRight, Keyboard, Lock, Mic, PackageSearch, HandCoins, MessageSquareQuote } from 'lucide-react'
 import { setSetting } from '../db'
 import { IconTile } from '../components/Icon'
@@ -69,7 +69,7 @@ const SLIDES: Slide[] = [
   },
   {
     title: 'Private,', accent: 'by design.',
-    body: 'Everything stays on this phone. Sensitive facts are locked with your PIN. AI is optional: add your own Gemini key anytime in Settings.',
+    body: 'Your notes are saved on this phone. Sensitive facts are locked with your PIN. AI is optional: if you add a Gemini key, what you save is sent to Google so the AI can read it.',
     art: () => (
       <div className="relative flex h-full w-full items-center justify-center">
         <motion.div initial={{ scale: 0.5, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }}
@@ -81,13 +81,21 @@ const SLIDES: Slide[] = [
   },
 ]
 
+/** The slide you were on, so coming back from the Privacy or Terms page doesn't start over */
+let left = 0
+
 export default function Welcome({ onDone }: { onDone?: () => void }) {
-  const [[i, dir], setI] = useState<[number, number]>([0, 0])
+  const [[i, dir], setI] = useState<[number, number]>([left, 0])
   const last = i === SLIDES.length - 1
-  const go = (n: number) => n >= 0 && n < SLIDES.length && setI([n, n > i ? 1 : -1])
+  const go = (n: number) => {
+    if (n < 0 || n >= SLIDES.length) return
+    left = n
+    setI([n, n > i ? 1 : -1])
+  }
   const nav = useNavigate()
   const { pathname } = useLocation()
   async function finish() {
+    left = 0
     // Replayed from Settings: the tour ends on Home (the slides sit on top of whatever page was open)
     if (pathname !== '/') nav('/')
     await setSetting('onboarded', true)
@@ -114,6 +122,11 @@ export default function Welcome({ onDone }: { onDone?: () => void }) {
               <p className="mb-2 text-xs font-semibold tracking-wider text-stone-600 dark:text-stone-400">{String(i + 1).padStart(2, '0')} / 0{SLIDES.length}</p>
               <h1 className="text-[34px] font-bold leading-[1.05] tracking-tight">{s.title}<br /><span className="text-gradient">{s.accent}</span></h1>
               <p className="mt-3 text-[15px] leading-relaxed text-stone-600 dark:text-stone-300">{s.body}</p>
+              {last && (
+                <p className="mt-3 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+                  By starting, you agree to the <Link to="/terms" className="font-semibold underline">Terms of Use</Link> and <Link to="/privacy" className="font-semibold underline">Privacy Policy</Link>.
+                </p>
+              )}
             </div>
           </motion.div>
         </AnimatePresence>

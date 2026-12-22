@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon'
 import { Field, PageHeader, Sheet } from '../components/ui'
 import { toast, useApp } from '../store'
 import { AiSettings } from '../components/AiSettings'
-import { KeyRound, Monitor, RectangleHorizontalPlay, Moon, Sun, Trash2 } from 'lucide-react'
+import { ChevronRight, CircleQuestionMark, FileText, KeyRound, Monitor, RectangleHorizontalPlay, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { setButtonSounds } from '../lib/sounds'
 import { setTheme, useTheme, type Theme } from '../lib/theme'
@@ -82,6 +82,9 @@ export default function Settings() {
   }
   async function doWipe() {
     await db.delete()
+    // Also what is kept outside the database: the open Ask chat, recent searches, the theme
+    sessionStorage.clear()
+    localStorage.clear()
     location.href = '/'
   }
   async function persist() {
@@ -116,6 +119,7 @@ export default function Settings() {
           </span>
         </div>
         {result && <p className={`text-sm font-medium ${result.ok ? 'text-stone-700 dark:text-stone-300' : 'text-red-600'}`}>{result.message}</p>}
+        <p className="muted text-xs">The AI sends what you save to Google. On the free plan, Google may use it to improve its products. <Link to="/privacy" className="font-semibold underline">See what is sent</Link></p>
         <AiSettings hasKey={!!savedKey?.trim()} />
         <p className="muted text-xs">Tip: create a separate key just for this app in <a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>, so it's easy to replace.</p>
       </section>
@@ -161,6 +165,19 @@ export default function Settings() {
             <p className="muted text-xs">iPhone: open in Safari, tap Share, then "Add to Home Screen".</p>
           </>
         )}
+      </section>
+
+      <section className="card pb-1">
+        <h2 className="font-bold">Help and privacy</h2>
+        <div className="mt-1 divide-y divide-stone-100 dark:divide-stone-800">
+          {INFO.map((x) => (
+            <Link key={x.to} to={x.to} className="flex items-center gap-3 py-3.5 text-[15px] font-semibold">
+              <x.icon className="h-5 w-5 shrink-0 text-stone-500 dark:text-stone-400" />
+              <span className="min-w-0 flex-1">{x.label}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section className="card">
@@ -212,6 +229,12 @@ export default function Settings() {
     </div>
   )
 }
+
+const INFO = [
+  { to: '/help', icon: CircleQuestionMark, label: 'Help' },
+  { to: '/privacy', icon: ShieldCheck, label: 'Privacy Policy' },
+  { to: '/terms', icon: FileText, label: 'Terms of Use' },
+]
 
 const THEMES: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
   { value: 'light', label: 'Light', icon: Sun },
