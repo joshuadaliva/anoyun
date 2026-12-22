@@ -20,6 +20,8 @@ interface AppState {
   setAiActivity: (a: string | null) => void
   /** The voice note being turned into text right now, so its own card can say so */
   transcribingId: string | null
+  /** The notes being organized (or having their photos read) right now, so only they say so */
+  readingIds: string[]
   toast: (text: string, action?: Toast['action'], ms?: number) => void
   dismiss: (id: number) => void
 }
@@ -35,6 +37,7 @@ export const useApp = create<AppState>((set, get) => ({
   aiActivity: null,
   setAiActivity: (aiActivity) => set({ aiActivity }),
   transcribingId: null,
+  readingIds: [],
   toast: (text, action, ms = 3500) => {
     const id = Date.now() + Math.random()
     set({ toasts: [...get().toasts, { id, text, action }] })

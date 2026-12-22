@@ -4,7 +4,7 @@
  *   - You save while the AI is reading: aiWorker.ts checks with sameWords / sameBlobs before saving its answer.
  *   - The AI finishes while the Edit screen is open: Save uses mergeEdit, so its results aren't erased.
  */
-import type { Memory } from '../types'
+import type { Memory, Person } from '../types'
 
 const said = (m: Memory) => (m.transcript ?? '').trim()
 
@@ -27,6 +27,32 @@ export const alreadyRead = (m: Memory) => !!m.ai && (m.ai.readOf ? m.ai.readOf =
 export const takenOut = (was: string[] | undefined, before: string[], after: string[]) =>
   [...new Set([...(was ?? []), ...before.filter((x) => !after.includes(x))])].filter((x) => !after.includes(x))
 
+const nameWords = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean)
+
+/** "Shiela" / "SHIELA DALIVA": every word of the shorter name is in the longer one */
+export function sameName(a: string, b: string) {
+  const [x, y] = [a, b].map(nameWords).sort((p, q) => p.length - q.length)
+  return x.length > 0 && x.every((w) => y.includes(w))
+}
+
+/** "Mark" / "Mark Cruz" are one person. "Kuya Mark" / "Kuya Jun" and "Mark Cruz" / "Mark Santos" are not. */
+export const samePerson = (a: string, b: string) => nameWords(a)[0] === nameWords(b)[0] && sameName(a, b)
+
+/**
+ * The people on this note who are there because it names them.
+ * Notes read before `aiPeople` was saved: the ones the AI's last answer names (unless you made the task / event by hand and picked who it's with).
+ */
+export function taggedByAi(m: Memory, people: Person[]) {
+  const ids = m.aiPeople ?? (m.kind ? [] : people.filter((p) => m.ai?.people.some((n) => samePerson(n, p.name))).map((p) => p.id))
+  return ids.filter((id) => m.peopleIds.includes(id))
+}
+
+/** Is this name written in the note, as whole words? ("mama" is not in "mamaya") */
+export function namesPerson(m: Memory, name: string) {
+  const plain = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
+  return !!plain(name).trim() && plain([m.text, said(m), m.photoText ?? ''].join(' ')).includes(plain(name))
+}
+
 /** Same photos / same recording? Two reads of one photo are different Blob objects, so this compares what's inside. */
 export async function sameBlobs(a: Blob[], b: Blob[]) {
   if (a.length !== b.length || a.some((x, i) => x.size !== b[i].size || x.type !== b[i].type)) return false
@@ -48,11 +74,15 @@ export function mergeEdit(original: Memory, edited: Memory, now: Memory | undefi
   if (!now) return edited
   const sameAudio = edited.audio === original.audio && said(edited) === said(original)
   const samePhotos = edited.photos.length === original.photos.length && edited.photos.every((p, i) => p === original.photos[i])
+  // A person the AI took off meanwhile stays off, unless you just picked them
+  const peopleIds = edited.peopleIds.filter((x) => now.peopleIds.includes(x) || !original.peopleIds.includes(x))
   const m: Memory = {
     ...edited,
     tags: [...new Set([...edited.tags, ...addedSince(original.tags, now.tags)])],
-    peopleIds: [...new Set([...edited.peopleIds, ...addedSince(original.peopleIds, now.peopleIds)])],
+    peopleIds: [...new Set([...peopleIds, ...addedSince(original.peopleIds, now.peopleIds)])],
   }
+  // Someone you picked on this screen is yours, even if the AI tagged them too
+  if (now.aiPeople) m.aiPeople = now.aiPeople.filter((x) => m.peopleIds.includes(x) && !addedSince(original.peopleIds, edited.peopleIds).includes(x))
   // Tasks / events deleted meanwhile stay deleted
   if (now.removedPlans) m.removedPlans = now.removedPlans
   if (sameAudio) Object.assign(m, { transcript: now.transcript, transcription: now.transcription, transcriptionError: now.transcriptionError })

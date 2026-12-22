@@ -6,7 +6,7 @@
  * 4. keep the semantic search index up to date
  */
 import { knownItems, saveFound } from './planStore'
-import { alreadyRead, sameBlobs, sameWords, wordsKey } from './noteEdit'
+import { alreadyRead, namesPerson, sameBlobs, samePerson, sameWords, taggedByAi, wordsKey } from './noteEdit'
 import { liveQuery } from 'dexie'
 import { db } from '../db'
 import type { Extraction, Memory } from '../types'
@@ -24,6 +24,16 @@ let pausedUntil = 0
 let warnedKey = false
 
 const activity = (a: string | null) => useApp.getState().setAiActivity(a)
+
+/** Runs a job and shows on its note that the AI is on it. (The same note can be listed twice: each job takes off its own.) */
+async function reading<T>(id: string, job: () => Promise<T>) {
+  useApp.setState((s) => ({ readingIds: [...s.readingIds, id] }))
+  try {
+    return await job()
+  } finally {
+    useApp.setState((s) => ({ readingIds: s.readingIds.filter((_, i) => i !== s.readingIds.indexOf(id)) }))
+  }
+}
 
 export function kickAi(delay = 1500) {
   clearTimeout(timer)
@@ -66,7 +76,9 @@ export async function doTranscribe(m: Memory) {
   }
 }
 
-export async function doPhotos(m: Memory) {
+export const doPhotos = (m: Memory) => reading(m.id, () => readPhotos(m))
+
+async function readPhotos(m: Memory) {
   try {
     const parts: string[] = []
     for (const p of m.photos) {
@@ -90,7 +102,9 @@ const MAX_TAGS = 4
  * Read a note and save what's in it. One at a time per note, also across two open windows:
  * whoever comes second waits, then skips if the note was just read.
  */
-export async function doExtract(id: string) {
+export const doExtract = (id: string) => reading(id, () => extractOnce(id))
+
+async function extractOnce(id: string) {
   const asked = Date.now()
   const job = async () => {
     const m = await db.memories.get(id)
@@ -143,16 +157,25 @@ async function extractNote(m: Memory) {
       if (dropped) toast(`Removed, no longer in the note: ${dropped.texts.join(' · ')}`, { label: 'Undo', run: dropped.undo }, 8000)
     }
     // People that already exist are linked and tags added on the first read or after an edit, never the ones you removed.
+    const people = await db.people.toArray()
     const peopleIds = new Set(m.peopleIds)
+    const aiPeople = new Set(taggedByAi({ ...m, ai: was }, people))
     let tags = m.tags
     if (changed) {
-      const people = await db.people.toArray()
+      // Tagged only because the note named them, and the edited note doesn't anymore: off. People you picked stay.
+      for (const p of people) {
+        if (!aiPeople.has(p.id) || namesPerson(m, p.name) || ai.people.some((n) => samePerson(n, p.name))) continue
+        aiPeople.delete(p.id)
+        peopleIds.delete(p.id)
+      }
       for (const n of ai.people) {
         const lower = n.toLowerCase()
         const match = people.filter((p) => p.name.toLowerCase() === lower)
-        const first = people.filter((p) => p.name.toLowerCase().split(/\s+/)[0] === lower.split(/\s+/)[0])
+        const first = people.filter((p) => samePerson(p.name, n))
         const hit = match.length === 1 ? match[0] : first.length === 1 ? first[0] : null
-        if (hit && !m.removedPeople?.includes(hit.id)) peopleIds.add(hit.id)
+        if (!hit || peopleIds.has(hit.id) || m.removedPeople?.includes(hit.id)) continue
+        peopleIds.add(hit.id)
+        aiPeople.add(hit.id)
       }
     }
     if (changed || !was?.tags.length) {
@@ -175,7 +198,7 @@ async function extractNote(m: Memory) {
       const last = (await db.memories.get(id))?.ai
       ai.handled = [...new Set([...ai.handled, ...(last?.handled ?? [])])]
       if (last?.linked) ai.linked = last.linked
-      await db.memories.update(id, { ai, aiStatus: 'done', aiTries: 0, peopleIds: [...peopleIds], tags })
+      await db.memories.update(id, { ai, aiStatus: 'done', aiTries: 0, peopleIds: [...peopleIds], aiPeople: [...aiPeople], tags })
     })
   } catch (e) {
     await failed(m, e, {})

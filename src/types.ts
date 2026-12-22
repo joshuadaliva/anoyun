@@ -41,6 +41,8 @@ export interface Memory {
   removedTags?: string[]
   /** Person ids */
   removedPeople?: string[]
+  /** Person ids tagged because the note names them (by the AI, or Save on its suggestion). An edit that takes the name out takes the tag off; people you picked are not listed here. */
+  aiPeople?: string[]
   removedPlans?: RemovedPlan[]
 }
 

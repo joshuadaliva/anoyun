@@ -6,6 +6,7 @@ import type { Extraction, Memory, RemovedPlan } from '../types'
 import { aiAvailable, AiError } from '../lib/ai'
 import { doExtract, doPhotos, doTranscribe, kickAi } from '../lib/aiWorker'
 import { placeItem } from '../lib/places'
+import { sameName, samePerson, taggedByAi } from '../lib/noteEdit'
 import { cleanDate, dayKey, peso, splitTask, taskDetailRows, uid } from '../lib/format'
 import { downloadIcs } from '../lib/ics'
 import { toast, useApp } from '../store'
@@ -19,7 +20,8 @@ import { Link } from 'react-router'
 /** Shows what the AI found in a memory, with one-tap actions. */
 export function AiPanel({ m }: { m: Memory }) {
   const people = useLiveQuery(() => db.people.toArray()) ?? []
-  const aiActivity = useApp((s) => s.aiActivity)
+  // The AI is on THIS note right now, started by you or in the background
+  const working = useApp((s) => s.readingIds.includes(m.id))
   const [busy, setBusy] = useState<string | null>(null)
   const ai = m.ai
   const plans = useLiveQuery(() => plansOf(m.id), [m.id])
@@ -35,7 +37,7 @@ export function AiPanel({ m }: { m: Memory }) {
   const linkedNames = new Set(people.filter((p) => m.peopleIds.includes(p.id)).map((p) => p.name.toLowerCase()))
   // People you took off this note or dismissed: not suggested again, also under a longer or shorter name
   const noPeople = [...people.filter((p) => m.removedPeople?.includes(p.id)).map((p) => p.name), ...(ai?.handled ?? []).flatMap((k) => (k.startsWith('person:') ? k.slice(7) : []))]
-  const newPeople = (ai?.people ?? []).filter((n) => !noPeople.some((x) => sameName(x, n)) && !linkedNames.has(n.toLowerCase()) && ![...linkedNames].some((l) => l.split(' ')[0] === n.toLowerCase().split(' ')[0]))
+  const newPeople = (ai?.people ?? []).filter((n) => !noPeople.some((x) => sameName(x, n)) && ![...linkedNames].some((l) => samePerson(l, n)))
 
   async function markHandled(key: string) {
     const cur = await db.memories.get(m.id)
@@ -51,7 +53,7 @@ export function AiPanel({ m }: { m: Memory }) {
   async function addPerson(name: string) {
     const p = await personId(name)
     const cur = await db.memories.get(m.id)
-    if (cur && !cur.peopleIds.includes(p.id)) await db.memories.update(m.id, { peopleIds: [...cur.peopleIds, p.id] })
+    if (cur && !cur.peopleIds.includes(p.id)) await db.memories.update(m.id, { peopleIds: [...cur.peopleIds, p.id], aiPeople: [...taggedByAi(cur, people), p.id] })
     await markHandled(`person:${name}`)
     toast(`${name} linked.`)
   }
@@ -98,6 +100,8 @@ export function AiPanel({ m }: { m: Memory }) {
   const statusLine = (() => {
     // Voice notes waiting for text show that inside their own box (TranscriptPending), not here
     if (m.audio && m.transcription === 'pending') return null
+    if (working && m.photoStatus === 'pending') return 'Reading photo…'
+    if (working && m.aiStatus !== 'done') return 'Organizing memory…'
     if (m.photoStatus === 'pending') return 'Photo waiting to be read.'
     if (m.aiStatus === 'pending') return 'Waiting to be organized by AI.'
     if (m.aiStatus === 'error') return 'AI could not organize this note.'
@@ -147,10 +151,10 @@ export function AiPanel({ m }: { m: Memory }) {
       {statusLine && (
         <div className="flex items-center gap-3 rounded-2xl border border-dashed border-stone-300 p-3 text-sm dark:border-stone-700">
           <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-orange-500" />
-          <span className="flex-1 text-stone-600 dark:text-stone-300">{aiActivity ? aiActivity : statusLine}</span>
+          <span className="flex-1 text-stone-600 dark:text-stone-300">{statusLine}</span>
           {m.audio && m.transcription === 'pending' && <button onClick={() => runNow('transcribe')} disabled={!!busy} className="btn-ghost px-3 py-1.5 text-xs">{busy === 'transcribe' ? 'Transcribing…' : 'Transcribe now'}</button>}
-          {m.transcription !== 'pending' && m.photoStatus === 'pending' && <button onClick={() => runNow('photos')} disabled={!!busy} className="btn-ghost px-3 py-1.5 text-xs">{busy === 'photos' ? 'Reading…' : 'Read now'}</button>}
-          {m.transcription !== 'pending' && m.photoStatus !== 'pending' && (m.aiStatus === 'pending' || m.aiStatus === 'error') && <button onClick={() => runNow('extract')} disabled={!!busy} className="btn-ghost px-3 py-1.5 text-xs">{busy === 'extract' ? 'Analyzing…' : 'Analyze now'}</button>}
+          {!working && m.transcription !== 'pending' && m.photoStatus === 'pending' && <button onClick={() => runNow('photos')} disabled={!!busy} className="btn-ghost px-3 py-1.5 text-xs">{busy === 'photos' ? 'Reading…' : 'Read now'}</button>}
+          {!working && m.transcription !== 'pending' && m.photoStatus !== 'pending' && (m.aiStatus === 'pending' || m.aiStatus === 'error') && <button onClick={() => runNow('extract')} disabled={!!busy} className="btn-ghost px-3 py-1.5 text-xs">{busy === 'extract' ? 'Analyzing…' : 'Analyze now'}</button>}
         </div>
       )}
 
@@ -158,7 +162,7 @@ export function AiPanel({ m }: { m: Memory }) {
       {ai && m.aiStatus === 'done' && (
         <div className="flex items-center justify-between border-t border-stone-200 pt-4 dark:border-stone-800">
           <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">{m.kind ? (m.kind === 'task' ? 'Your task' : 'Your event') : tasks.length || events.length || filed.length || suggestions.length || deleted.length || photoSuggestionCount(ai) ? 'Found by AI' : 'AI found nothing to do here'}</p>
-          <ReanalyzeButton busy={busy === 'extract'} onClick={() => runNow('extract')} />
+          <ReanalyzeButton busy={working || busy === 'extract'} onClick={() => runNow('extract')} />
         </div>
       )}
 
@@ -237,6 +241,7 @@ export function AiPanel({ m }: { m: Memory }) {
               const dueDay = t.due?.slice(0, 10)
               const late = !t.done && !!dueDay && dueDay < dayKey()
               const today = !t.done && dueDay === dayKey()
+              const canRemind = !t.done && !!t.due && t.due >= dayKey()
               return (
                 <li key={t.id} className="card p-3.5">
                   <div className="flex items-start gap-3">
@@ -245,7 +250,7 @@ export function AiPanel({ m }: { m: Memory }) {
                       {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className={`pt-[3px] text-[15px] font-semibold leading-snug ${t.done ? 'text-stone-400 line-through decoration-stone-300' : ''}`}>{title}</p>
+                      <p className={`pt-[3px] text-[15px] font-semibold leading-snug [overflow-wrap:anywhere] ${t.done ? 'text-stone-400 line-through decoration-stone-300' : ''}`}>{title}</p>
                       {(t.due || t.owner !== 'me') && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {t.due && (
@@ -258,24 +263,25 @@ export function AiPanel({ m }: { m: Memory }) {
                         </div>
                       )}
                     </div>
-                    {/* As tall as the checkbox, so everything on the first line shares one center */}
-                    <div className="flex h-7 shrink-0 items-center gap-1">
-                      {!t.done && t.due && t.due >= dayKey() && (
-                        <button onClick={() => downloadIcs({ title: t.text, start: parseISO(t.due!), allDay: !t.due!.includes('T'), alarmMinutesBefore: 30 })}
-                          className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" title="Add a reminder to your phone's calendar">
-                          <BellPlus className="h-4 w-4" /> Remind
-                        </button>
-                      )}
-                      {/* Made by hand: it goes with the note (the ⋯ menu) */}
-                      {!m.kind && <DeletePlanButton kind="task" id={t.id} what={title} />}
-                    </div>
                   </div>
                   {rows.length > 0 && (
-                    <dl className={`ml-9 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-stone-100 pt-2.5 text-[13px] dark:border-stone-800 ${t.done ? 'opacity-60' : ''}`}>
+                    <dl className={`ml-10 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-stone-100 pt-2.5 text-[13px] dark:border-stone-800 ${t.done ? 'opacity-60' : ''}`}>
                       {rows.map((r, i) => r.label
                         ? <div key={i} className="contents"><dt className="text-stone-500 dark:text-stone-400">{r.label}</dt><dd className="font-medium">{r.value}</dd></div>
                         : <dd key={i} className="col-span-2 text-stone-600 dark:text-stone-300">{r.value}</dd>)}
                     </dl>
+                  )}
+                  {/* The buttons get their own row, so a long title has the card's full width. Made by hand: no delete, it goes with the note (the ⋯ menu) */}
+                  {(canRemind || !m.kind) && (
+                    <div className="-mb-1.5 ml-10 mt-2.5 flex items-center border-t border-stone-100 pt-1.5 dark:border-stone-800">
+                      {canRemind && (
+                        <button onClick={() => downloadIcs({ title: t.text, start: parseISO(t.due!), allDay: !t.due!.includes('T'), alarmMinutesBefore: 30 })}
+                          className="-ml-2 flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" title="Add a reminder to your phone's calendar">
+                          <BellPlus className="h-4 w-4" /> Remind
+                        </button>
+                      )}
+                      {!m.kind && <span className="ml-auto"><DeletePlanButton kind="task" id={t.id} what={title} /></span>}
+                    </div>
                   )}
                 </li>
               )
@@ -314,12 +320,6 @@ export function AiPanel({ m }: { m: Memory }) {
       {deleted.length > 0 && <Deleted m={m} items={deleted} />}
     </section>
   )
-}
-
-/** "Shiela" / "SHIELA DALIVA": every word of the shorter name is in the longer one */
-function sameName(a: string, b: string) {
-  const [x, y] = [a, b].map((s) => s.toLowerCase().split(/\s+/).filter(Boolean)).sort((p, q) => p.length - q.length)
-  return x.length > 0 && x.every((w) => y.includes(w))
 }
 
 function PhotoSuggestion({ icon: Icon, text, detail, onAdd, onDismiss }: { icon: LucideIcon; text: string; detail: string; onAdd: () => void; onDismiss: () => void }) {
