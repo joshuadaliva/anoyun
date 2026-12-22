@@ -278,27 +278,45 @@ export async function saveFound(memoryId: string, found: Pick<Found, 'tasks' | '
  */
 export async function deletePlan(kind: 'task' | 'event', id: string): Promise<() => Promise<unknown>> {
   const key = kind === 'task' ? taskCheckKey(id) : eventCheckKey(id)
-  const tables = [db.memories, db.tasks, db.events, db.checkins]
-  return db.transaction('rw', tables, async () => {
+  return db.transaction('rw', db.memories, db.tasks, db.events, db.checkins, async () => {
     const task = kind === 'task' ? await db.tasks.get(id) : undefined
     const event = kind === 'event' ? await db.events.get(id) : undefined
     const answer = await db.checkins.get(key)
-    const plan: RemovedPlan | undefined = task ? { id, kind, text: task.text, date: task.movedFrom ?? task.due } : event ? { id, kind, text: event.what, date: event.date } : undefined
+    const plan: RemovedPlan | undefined = task ? { id, kind, text: task.text, date: task.movedFrom ?? task.due, task, answer }
+      : event ? { id, kind, text: event.what, date: event.date, event, answer } : undefined
     if (!plan) return async () => {}
     const notes = task ? [task.memoryId] : notesOf(event!)
-    const remember = (change: (list: RemovedPlan[]) => RemovedPlan[]) =>
-      db.memories.where('id').anyOf(notes).modify((m) => { m.removedPlans = change(m.removedPlans ?? []) })
     await (task ? db.tasks.delete(id) : db.events.delete(id))
     await db.checkins.delete(key)
-    await remember((list) => [...list, plan])
-    return () => db.transaction('rw', tables, async () => {
-      await remember((list) => list.filter((x) => x.id !== id))
-      if (task) await db.tasks.put(task)
-      if (event) await db.events.put(event)
-      if (answer) await db.checkins.put(answer)
-    })
+    await db.memories.where('id').anyOf(notes).modify((m) => { m.removedPlans = [...(m.removedPlans ?? []), plan] })
+    return () => restorePlan(notes[0], id)
   })
 }
+
+/** Put a deleted task / event back, as it was (Undo, or Restore on the note) */
+export function restorePlan(memoryId: string, id: string) {
+  return db.transaction('rw', db.memories, db.tasks, db.events, db.checkins, async () => {
+    const plan = (await db.memories.get(memoryId))?.removedPlans?.find((x) => x.id === id)
+    if (!plan) return // already back
+    const now = Date.now()
+    // An event other notes mention too comes back for all of them that still exist
+    const notes = plan.event ? (await db.memories.where('id').anyOf(notesOf(plan.event)).primaryKeys()) : [memoryId]
+    await db.memories.where('id').anyOf(notes).modify((m) => { m.removedPlans = m.removedPlans?.filter((x) => x.id !== id) })
+    if (plan.kind === 'task') {
+      await db.tasks.put(plan.task ?? { id, memoryId, text: plan.text, owner: 'me', due: plan.date, createdAt: now, updatedAt: now })
+    } else if (plan.event) {
+      const own = notes.includes(plan.event.memoryId) ? plan.event.memoryId : memoryId
+      await db.events.put({ ...plan.event, memoryId: own, ...(plan.event.alsoIn && { alsoIn: notes.filter((x) => x !== own) }) })
+    } else await db.events.put({ id, memoryId, date: plan.date ?? '', what: plan.text, createdAt: now, updatedAt: now })
+    if (plan.answer) await db.checkins.put(plan.answer)
+  })
+}
+
+/** The note's deleted items worth offering back: not the ones it still has (you deleted a copy) */
+export const restorable = (m: Memory, tasks: Task[], events: CalEvent[]) => (m.removedPlans ?? []).filter((p) => {
+  const have = p.kind === 'task' ? tasks.map((t) => [t.text, t.movedFrom ?? t.due]) : events.map((e) => [e.what, e.date])
+  return !have.some(([text, date]) => sameTitle(text!, p.text) && (!p.date || !date || day(date) === day(p.date)))
+})
 
 /** Add one task / event by hand (a photo suggestion's Add). Marked as yours. */
 export async function addTask(memoryId: string, t: ExtractedTask) {

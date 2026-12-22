@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { format, isThisYear, parseISO } from 'date-fns'
 import { db } from '../db'
-import type { Extraction, Memory } from '../types'
+import type { Extraction, Memory, RemovedPlan } from '../types'
 import { aiAvailable, AiError } from '../lib/ai'
 import { doExtract, doPhotos, doTranscribe, kickAi } from '../lib/aiWorker'
 import { placeItem } from '../lib/places'
 import { cleanDate, dayKey, peso, splitTask, taskDetailRows, uid } from '../lib/format'
 import { downloadIcs } from '../lib/ics'
 import { toast, useApp } from '../store'
-import { plansOf, setTaskDone } from '../lib/planStore'
+import { plansOf, restorable, restorePlan, setTaskDone } from '../lib/planStore'
 import { answerPhotoSuggestion, photoSuggestionCount } from '../lib/photoSuggest'
 import { fileOffer } from '../lib/autoFile'
 import { DeletePlanButton } from './DeletePlan'
-import { BellPlus, CalendarDays, Car, Check, CircleCheck, Images, ListTodo, PackageSearch, RefreshCw, UserPlus, X, HandCoins, type LucideIcon } from 'lucide-react'
+import { BellPlus, CalendarDays, Car, Check, CircleCheck, Images, ListTodo, PackageSearch, RefreshCw, RotateCcw, UserPlus, X, HandCoins, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 /** Shows what the AI found in a memory, with one-tap actions. */
@@ -24,6 +24,7 @@ export function AiPanel({ m }: { m: Memory }) {
   const ai = m.ai
   const plans = useLiveQuery(() => plansOf(m.id), [m.id])
   const tasks = plans?.tasks ?? [], events = plans?.events ?? []
+  const deleted = plans ? restorable(m, tasks, events) : []
   const hasPhotoSuggestions = photoSuggestionCount(ai) > 0
   // From the Timeline's "N suggestions" tag: jump to them
   useEffect(() => {
@@ -156,7 +157,7 @@ export function AiPanel({ m }: { m: Memory }) {
       {/* One fixed spot for Re-analyze: top of the AI section, on every note the AI has finished */}
       {ai && m.aiStatus === 'done' && (
         <div className="flex items-center justify-between border-t border-stone-200 pt-4 dark:border-stone-800">
-          <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">{m.kind ? (m.kind === 'task' ? 'Your task' : 'Your event') : tasks.length || events.length || filed.length || suggestions.length || photoSuggestionCount(ai) ? 'Found by AI' : 'AI found nothing to do here'}</p>
+          <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">{m.kind ? (m.kind === 'task' ? 'Your task' : 'Your event') : tasks.length || events.length || filed.length || suggestions.length || deleted.length || photoSuggestionCount(ai) ? 'Found by AI' : 'AI found nothing to do here'}</p>
           <ReanalyzeButton busy={busy === 'extract'} onClick={() => runNow('extract')} />
         </div>
       )}
@@ -307,6 +308,7 @@ export function AiPanel({ m }: { m: Memory }) {
         </div>
       )}
 
+      {deleted.length > 0 && <Deleted m={m} items={deleted} />}
     </section>
   )
 }
@@ -328,6 +330,33 @@ function PhotoSuggestion({ icon: Icon, text, detail, onAdd, onDismiss }: { icon:
       <button onClick={onAdd} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-orange-600 hover:bg-orange-50 active:scale-95 dark:text-orange-400 dark:hover:bg-orange-500/10">Add</button>
       <button onClick={onDismiss} className="rounded-lg p-1.5 text-stone-300 hover:bg-stone-100 hover:text-stone-500 dark:text-stone-600 dark:hover:bg-stone-800 dark:hover:text-stone-300" aria-label="Dismiss"><X className="h-4 w-4" /></button>
     </li>
+  )
+}
+
+/** "You deleted 1 task from this note": Re-analyze never brings these back, only Restore does */
+function Deleted({ m, items }: { m: Memory; items: RemovedPlan[] }) {
+  const kinds = new Set(items.map((x) => x.kind))
+  const what = kinds.size > 1 ? 'items' : `${items[0].kind}${items.length > 1 ? 's' : ''}`
+  return (
+    <div className="rounded-2xl border border-dashed border-stone-300 px-4 py-3 dark:border-stone-700">
+      <p className="text-[13px] text-stone-600 dark:text-stone-400">You deleted {items.length} {what} from this note</p>
+      <ul>
+        {items.map((x) => {
+          const { title } = splitTask(x.text)
+          const date = cleanDate(x.date)
+          return (
+            <li key={x.id} className="mt-2 flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold leading-snug">{title}</p>
+                {date && <p className="text-xs text-stone-500 dark:text-stone-400">{format(parseISO(date), date.includes('T') ? 'EEE, MMM d · h:mm a' : 'EEE, MMM d')}</p>}
+              </div>
+              <button onClick={() => restorePlan(m.id, x.id).then(() => toast(x.kind === 'task' ? 'Task restored.' : 'Event restored.'))} aria-label={`Restore ${title}`}
+                className="btn-ghost shrink-0 gap-1.5 px-3 py-1.5 text-sm"><RotateCcw className="h-4 w-4" /> Restore</button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 

@@ -44,8 +44,17 @@ export interface Memory {
   removedPlans?: RemovedPlan[]
 }
 
-/** A task / event you deleted from a note */
-export interface RemovedPlan { id: string; kind: 'task' | 'event'; text: string; date?: string }
+/** A task / event you deleted from a note. The AI never brings it back; Restore on the note does. */
+export interface RemovedPlan {
+  id: string
+  kind: 'task' | 'event'
+  text: string
+  date?: string
+  /** The row as it was, and its check-in answer, for Restore (missing on ones deleted before Restore existed) */
+  task?: Task
+  event?: CalEvent
+  answer?: CheckinRecord
+}
 
 /** A task as the AI found it in a note (saved for real as a Task row) */
 export interface ExtractedTask {
