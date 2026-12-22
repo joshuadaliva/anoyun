@@ -7,7 +7,9 @@ import { ASK_SUGGESTIONS, removeConversation, useAsk } from '../lib/useAsk'
 import { Bubble, NoKeyNotice, Thinking } from '../components/AskParts'
 import { speechSupported, stopSpeaking } from '../lib/speak'
 import { duration } from '../lib/format'
+import { MoreMenu, type MenuItem } from '../components/MoreMenu'
 import { PageHeader } from '../components/ui'
+import { toast } from '../store'
 
 export default function Ask() {
   const [params, setParams] = useSearchParams()
@@ -31,6 +33,16 @@ export default function Ask() {
   // Deleted: stay here with an empty chat
   const remove = async () => { if (convId && await removeConversation(convId)) setParams({}, { replace: true }) }
 
+  const more: MenuItem[] = [
+    ...(speechSupported ? [{ icon: prefs.speak ? Volume2 : VolumeX, label: 'Read answers aloud', on: !!prefs.speak, run: toggleSpeak }] : []),
+    ...(msgs.length > 0 && convId ? [{ icon: Trash2, label: 'Delete conversation', run: remove, danger: true }] : []),
+  ]
+  function toggleSpeak() {
+    setSetting('aiPrefs', { ...prefs, speak: !prefs.speak })
+    if (prefs.speak) stopSpeaking()
+    toast(prefs.speak ? 'Answers will not be read aloud.' : 'Answers will be read aloud.')
+  }
+
   function submit(q: string) {
     if (!q.trim()) return
     setInput('')
@@ -41,16 +53,10 @@ export default function Ask() {
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
       <PageHeader title="Ask" subtitle={msgs.length > 0 && online ? undefined : aiOn ? 'Answers come only from what you saved' : online ? 'Add a Gemini key in Settings to turn on AI' : 'Offline: keyword matches only'}
         right={
-          <div className="flex items-center">
-            {speechSupported && (
-              <button onClick={() => { setSetting('aiPrefs', { ...prefs, speak: !prefs.speak }); if (prefs.speak) stopSpeaking() }}
-                className={`icon-btn ${prefs.speak ? 'text-orange-600 dark:text-orange-400' : 'text-stone-400'}`} aria-label="Read answers aloud" title={prefs.speak ? 'Reading answers aloud' : 'Read answers aloud'}>
-                {prefs.speak ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-              </button>
-            )}
-            <Link to="/conversations" className="icon-btn" aria-label="All conversations" title="All conversations"><History className="h-5 w-5" /></Link>
-            {msgs.length > 0 && <button onClick={reset} className="icon-btn" aria-label="New conversation" title="New conversation"><Plus className="h-5 w-5" /></button>}
-            {msgs.length > 0 && convId && <button onClick={remove} className="icon-btn text-stone-400 hover:text-red-600" aria-label="Delete conversation" title="Delete conversation"><Trash2 className="h-5 w-5" /></button>}
+          <div className="flex items-center gap-2">
+            {msgs.length > 0 && <button onClick={reset} className="head-btn" aria-label="New conversation" title="New conversation"><Plus className="h-[18px] w-[18px]" /></button>}
+            <Link to="/conversations" className="head-btn" aria-label="All conversations" title="All conversations"><History className="h-[18px] w-[18px]" /></Link>
+            {more.length > 0 && <MoreMenu items={more} gap={8} />}
           </div>
         } />
 

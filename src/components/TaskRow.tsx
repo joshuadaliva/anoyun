@@ -1,23 +1,30 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { addDays, format, isThisYear, parseISO } from 'date-fns'
-import { Bell, CalendarDays, Check, Clock, StickyNote, Trash2, User } from 'lucide-react'
+import { BellPlus, CalendarDays, Check, Clock, Eye, StickyNote, Trash2, User } from 'lucide-react'
 import { db } from '../db'
 import type { Task } from '../types'
 import { cleanDate, dayKey, splitTask, taskDetailRows } from '../lib/format'
 import { downloadIcs } from '../lib/ics'
 import { patchTask, setTaskDone } from '../lib/planStore'
 import { toast } from '../store'
+import { collapse, markToggled } from './Collapse'
 import { removePlan } from './DeletePlan'
 import { DayChoice, Row, TimeChoice, pill } from './EntryParts'
 import { Icon } from './Icon'
+import { MoreMenu, type MenuItem } from './MoreMenu'
 import { Field, Sheet } from './ui'
 
 /** One white card holding tasks as rows, with a thin line between them */
 export function TaskGroup({ children }: { children: ReactNode }) {
-  return <ul className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">{children}</ul>
+  return (
+    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+      {/* Each row has its line at the bottom; -1px hides the last one under the card's own border */}
+      <ul className="-mb-px"><AnimatePresence initial={false}>{children}</AnimatePresence></ul>
+    </div>
+  )
 }
 
 /** "Today 5:00 PM", "Tomorrow", "Dec 1" */
@@ -27,10 +34,11 @@ function dueText(due: string) {
   return due.includes('T') ? `${word} ${format(d, 'h:mm a')}` : word
 }
 
-const iconBtn = 'flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 active:scale-90 dark:text-stone-400 dark:hover:bg-stone-800'
+const iconBtn = 'flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 active:scale-90 dark:text-stone-400 dark:hover:bg-stone-800'
 
 /**
- * A task on ONE line, the same everywhere: checkbox, what to do (cut with … when long), then bell, edit and delete.
+ * A task on ONE line, the same everywhere: checkbox, what to do (cut with … when long), then the two most used buttons,
+ * view and edit. Remind and delete are in the ⋯ menu.
  * On its note's page (onNote): tap it to go to that task on the Tasks page.
  * On the Tasks page: tap it, or View, for the panel with everything about it.
  * byHand = you made it on the New screen: it IS its note, so Edit opens the note's Edit screen, and on the note's page
@@ -41,9 +49,19 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
   const [viewing, setViewing] = useState(false)
   // 'date' = opened from the bell of a task that has no day to remind you on
   const [editing, setEditing] = useState<'all' | 'date' | null>(null)
+  // Shown right away on tap; the row then leaves its list still checked
+  const [ticked, setTicked] = useState<boolean | null>(null)
+  useEffect(() => setTicked(null), [t.done])
+  const done = ticked ?? !!t.done
   const { title } = splitTask(t.text)
   const due = cleanDate(t.due)
 
+  function toggle() {
+    navigator.vibrate?.(15)
+    markToggled()
+    setTicked(!done)
+    setTaskDone(t.id, !done).catch(() => { setTicked(null); toast('Could not save. Try again.') })
+  }
   function edit(what: 'all' | 'date' = 'all') {
     setViewing(false)
     if (byHand) nav(`/memory/${t.memoryId}/edit`)
@@ -55,28 +73,32 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
   }
   const remove = () => { setViewing(false); void removePlan('task', t.id) }
 
-  const words = `min-w-0 flex-1 truncate py-3 text-left text-[15.5px] font-medium leading-6 ${t.done ? 'text-stone-400 line-through decoration-stone-300 dark:text-stone-500 dark:decoration-stone-600' : ''}`
+  const more: MenuItem[] = [
+    ...(t.done ? [] : [{ icon: BellPlus, label: 'Remind me', run: remind }]),
+    ...(onNote && byHand ? [] : [{ icon: Trash2, label: 'Delete task', run: remove, danger: true }]),
+  ]
+
+  const words = `min-w-0 flex-1 truncate py-3 text-left text-[15px] font-semibold leading-6 transition-colors duration-200 ${done ? 'text-stone-400 line-through decoration-stone-300 dark:text-stone-500 dark:decoration-stone-600' : ''}`
   return (
-    <motion.li layout="position" exit={{ opacity: 0, height: 0 }} data-focus={focus ? 'true' : undefined}
-      className={`group flex gap-3 pl-3.5 ${focus ? 'focus-row' : ''}`}>
-      <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !t.done) }} data-sound={t.done ? 'off' : 'done'} aria-label={`${t.done ? 'Mark not done' : 'Mark done'}: ${title}`} aria-pressed={!!t.done}
-        className={`tap-area mt-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
-        {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
-      </button>
-      {/* The line above starts at the words, not at the card's edge */}
-      <div className="flex min-w-0 flex-1 items-center border-t border-stone-200 pr-1.5 group-first:border-t-0 dark:border-stone-800">
-        {onNote
-          ? <Link to={`/tasks?task=${t.id}`} title={title} className={words}>{title}</Link>
-          : <button onClick={() => setViewing(true)} title={title} className={words}>{title}</button>}
-        <div className="ml-1.5 flex shrink-0 items-center">
-          {!onNote && <button onClick={() => setViewing(true)} aria-label={`View: ${title}`} className="h-11 rounded-lg px-1.5 text-[13px] font-bold text-orange-700 active:scale-95 dark:text-orange-400">View</button>}
-          {!t.done && <button onClick={remind} aria-label={`Remind me: ${title}`} title="Add a reminder to your phone's calendar" className={iconBtn}><Bell className="h-[18px] w-[18px]" strokeWidth={1.75} /></button>}
-          <button onClick={() => edit()} aria-label={`Edit: ${title}`} title="Edit" className={iconBtn}><Icon name="edit" className="h-[17px] w-[17px]" /></button>
-          {!(onNote && byHand) && <button onClick={remove} aria-label={`Delete: ${title}`} title="Delete" className={`${iconBtn} hover:text-red-600 dark:hover:text-red-400`}><Trash2 className="h-[17px] w-[17px]" strokeWidth={1.75} /></button>}
+    <motion.li {...collapse} data-focus={focus ? 'true' : undefined}>
+      <div className={`flex gap-3 border-b border-stone-100 pl-3.5 dark:border-stone-800 ${focus ? 'focus-row' : ''}`}>
+        <button onClick={toggle} data-sound={done ? 'off' : 'done'} aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${title}`} aria-pressed={done}
+          className={`tap-area mt-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition active:scale-90 ${done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
+          {done && <Check className="h-4 w-4" strokeWidth={3} />}
+        </button>
+        <div className="flex min-w-0 flex-1 items-center pr-1.5">
+          {onNote
+            ? <Link to={`/tasks?task=${t.id}`} title={title} className={words}>{title}</Link>
+            : <button onClick={() => setViewing(true)} title={title} className={words}>{title}</button>}
+          <div className="ml-1.5 flex shrink-0 items-center">
+            {!onNote && <button onClick={() => setViewing(true)} aria-label={`View: ${title}`} title="View" className={iconBtn}><Eye className="h-[18px] w-[18px]" /></button>}
+            <button onClick={() => edit()} aria-label={`Edit: ${title}`} title="Edit" className={iconBtn}><Icon name="edit" className="h-[17px] w-[17px]" /></button>
+            {more.length > 0 && <MoreMenu label={`More: ${title}`} items={more} className={iconBtn} openClass="bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" />}
+          </div>
         </div>
       </div>
       <Sheet open={viewing} onClose={() => setViewing(false)} title="Task">
-        {viewing && <TaskInfo t={t} onRemind={() => { setViewing(false); remind() }} onEdit={() => edit()} onDelete={remove} onClose={() => setViewing(false)} />}
+        {viewing && <TaskInfo t={t} onToggle={toggle} onRemind={() => { setViewing(false); remind() }} onEdit={() => edit()} onDelete={remove} onClose={() => setViewing(false)} />}
       </Sheet>
       <EditTaskSheet t={t} mode={editing} onClose={() => setEditing(null)} />
     </motion.li>
@@ -84,7 +106,7 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
 }
 
 /** Everything about one task, in the bottom panel */
-function TaskInfo({ t, onRemind, onEdit, onDelete, onClose }: { t: Task; onRemind: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
+function TaskInfo({ t, onToggle, onRemind, onEdit, onDelete, onClose }: { t: Task; onToggle: () => void; onRemind: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
   const note = useLiveQuery(() => db.memories.get(t.memoryId), [t.memoryId])
   const { title, details } = splitTask(t.text)
   const due = cleanDate(t.due)
@@ -110,11 +132,11 @@ function TaskInfo({ t, onRemind, onEdit, onDelete, onClose }: { t: Task; onRemin
           </div>
         ))}
       </dl>
-      <button onClick={() => { onClose(); setTaskDone(t.id, !t.done) }} data-sound={t.done ? 'off' : 'done'} className="btn-primary mt-4 w-full py-3.5 text-base">
+      <button onClick={() => { onClose(); onToggle() }} data-sound={t.done ? 'off' : 'done'} className="btn-primary mt-4 w-full py-3.5 text-base">
         {t.done ? 'Mark not done' : <><Check className="h-5 w-5" strokeWidth={2.5} /> Mark done</>}
       </button>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        {!t.done && <button onClick={onRemind} className={action}><Bell className="h-4 w-4" /> Remind me</button>}
+        {!t.done && <button onClick={onRemind} className={action}><BellPlus className="h-4 w-4" /> Remind me</button>}
         <button onClick={onEdit} className={action}><Icon name="edit" className="h-4 w-4" /> Edit</button>
         <Link to={`/memory/${t.memoryId}`} className={action}><StickyNote className="h-4 w-4" /> Open note</Link>
         <button onClick={onDelete} className={`${action} text-red-600 dark:text-red-400`}><Trash2 className="h-4 w-4" /> Delete</button>

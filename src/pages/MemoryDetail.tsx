@@ -5,7 +5,7 @@ import { format } from 'date-fns'
 import { db } from '../db'
 import { deleteMemory } from '../lib/planStore'
 import { moodOf } from '../lib/constants'
-import { MapPin, MoreHorizontal, Trash2 } from 'lucide-react'
+import { MapPin, Trash2 } from 'lucide-react'
 import { mapsUrl } from '../lib/geo'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { Icon } from '../components/Icon'
@@ -13,6 +13,7 @@ import { PageHeader, Photo } from '../components/ui'
 import { PhotoViewer } from '../components/PhotoViewer'
 import { toast, confirmDelete } from '../store'
 import { AiPanel } from '../components/AiPanel'
+import { MoreMenu } from '../components/MoreMenu'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { ByAi, TranscriptPending } from '../components/TranscriptStatus'
 import { RelatedEntries } from '../components/RelatedEntries'
@@ -24,7 +25,6 @@ export default function MemoryDetail() {
   const people = useLiveQuery(async () => (m?.peopleIds.length ? (await db.people.bulkGet(m.peopleIds)).filter(Boolean) : []), [m]) ?? []
   const audioUrl = useBlobUrl(m?.audio)
   const [viewing, setViewing] = useState<number | null>(null)
-  const [menu, setMenu] = useState(false)
 
   if (m === undefined) return null
   if (m === null) return <PageHeader title="Memory not found" />
@@ -54,19 +54,7 @@ export default function MemoryDetail() {
             <Icon name="star" filled={m.important} className={`h-[18px] w-[18px] ${m.important ? 'text-orange-500' : ''}`} />
           </button>
           <Link to={`/memory/${m.id}/edit`} className="head-btn" aria-label="Edit"><Icon name="edit" className="h-[18px] w-[18px]" /></Link>
-          <div className="relative">
-            <button onClick={() => setMenu(!menu)} className={`head-btn ${menu ? 'head-btn-on' : ''}`} aria-label="More" aria-expanded={menu}><MoreHorizontal className="h-[18px] w-[18px]" /></button>
-            {menu && (
-              <>
-                <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
-                <div className="absolute right-0 top-11 z-40 w-44 overflow-hidden rounded-2xl border border-stone-200 bg-white py-1 shadow-lg dark:border-stone-800 dark:bg-stone-900">
-                  <button onClick={() => { setMenu(false); remove() }} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[15px] font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
-                    <Trash2 className="h-4 w-4" /> Delete memory
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          <MoreMenu items={[{ icon: Trash2, label: 'Delete memory', run: remove, danger: true }]} gap={8} />
         </div>
       </div>
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import { format, isThisYear, isToday, parseISO } from 'date-fns'
-import { Ban, BellPlus, CalendarClock, Check, ChevronDown, ChevronRight, Mic, RotateCcw, StickyNote, Trash2, UserCheck, UserX, type LucideIcon } from 'lucide-react'
+import { Ban, BellPlus, CalendarClock, ChevronDown, ChevronRight, Mic, RotateCcw, StickyNote, Trash2, UserCheck, UserX, type LucideIcon } from 'lucide-react'
 import { allEvents, allTasks } from '../lib/plans'
 import type { Upcoming } from '../lib/upcoming'
 import { eventCheckKey } from '../lib/planKeys'
@@ -15,6 +15,7 @@ import { Sheet } from './ui'
 import type { CheckinOutcome } from '../types'
 import { downloadIcs } from '../lib/ics'
 import { removePlan } from './DeletePlan'
+import { Collapse } from './Collapse'
 import { TaskGroup, TaskRow } from './TaskRow'
 import { EmptyEvents, EmptyTasks } from './EmptyPreview'
 import type { Todo } from '../lib/todos'
@@ -41,54 +42,53 @@ export function TasksList({ compact = false }: { compact?: boolean }) {
   const earlier = data.done.filter((x) => !isToday(x.t.done!))
   // Opened from a note's "Task" tag: open "Done earlier" when that's where its tasks are
   const earlierOpen = showEarlier ?? earlier.some(isFocus)
-  const showProgress = data.open === 0 || doneToday.length > 0
   const row = (x: Todo) => <TaskRow key={x.t.id} t={x.t} byHand={x.m.kind === 'task'} focus={isFocus(x)} />
 
   return (
     <div>
-      {showProgress && <Progress done={doneToday.length} open={data.open} compact={compact} />}
+      <Progress done={doneToday.length} open={data.open} compact={compact} />
 
-      {[...data.groups].map(([title, items]) => (
-        <section key={title} className="mt-6">
-          <h2 className={`mb-2 px-1 font-sans text-[15px] font-bold ${title === 'Overdue' ? 'text-red-700 dark:text-red-400' : ''}`}>{title} <span className="ml-1 font-normal text-stone-500 dark:text-stone-400">{items.length}</span></h2>
-          <TaskGroup>
-            <AnimatePresence initial={false}>
-              {items.map(row)}
-            </AnimatePresence>
-          </TaskGroup>
-        </section>
-      ))}
+      <AnimatePresence initial={false}>
+        {[...data.groups].map(([title, items]) => (
+          <Collapse key={title}>
+            <section className="mt-6">
+              <Heading title={title} n={items.length} />
+              <div className="mt-2"><TaskGroup>{items.map(row)}</TaskGroup></div>
+            </section>
+          </Collapse>
+        ))}
 
-      {data.open === 0 && (
-        <section className="mt-7">
-          <Label>To do · 0</Label>
-          <div className="mt-2.5 flex items-center gap-3.5 rounded-2xl border border-dashed border-stone-300 p-4 dark:border-stone-700">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400"><Mic className="h-5 w-5" /></span>
-            <p className="text-[15px] leading-snug text-stone-500 dark:text-stone-400">Walang bagong task. Record a note like <b className="text-stone-900 dark:text-stone-100">“remind me to…”</b> and it’ll show up here.</p>
-          </div>
-        </section>
-      )}
+        {data.open === 0 && (
+          <Collapse key="none"><section className="mt-7">
+            <Label>To do · 0</Label>
+            <div className="mt-2.5 flex items-center gap-3.5 rounded-2xl border border-dashed border-stone-300 p-4 dark:border-stone-700">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400"><Mic className="h-5 w-5" /></span>
+              <p className="text-[15px] leading-snug text-stone-500 dark:text-stone-400">Walang bagong task. Record a note like <b className="text-stone-900 dark:text-stone-100">“remind me to…”</b> and it’ll show up here.</p>
+            </div>
+          </section></Collapse>
+        )}
 
-      {doneToday.length > 0 && (
-        <DoneSection label={`Done today · ${doneToday.length}`} open={showToday} onToggle={() => setShowToday(!showToday)}>
-          <TaskGroup>{doneToday.map(row)}</TaskGroup>
-        </DoneSection>
-      )}
-      {earlier.length > 0 && (
-        <DoneSection label={`Done earlier · ${earlier.length}`} open={earlierOpen} onToggle={() => setShowEarlier(!earlierOpen)}>
-          <TaskGroup>{earlier.slice(0, 50).map(row)}</TaskGroup>
-        </DoneSection>
-      )}
+        {doneToday.length > 0 && (
+          <Collapse key="today"><DoneSection label={`Done today · ${doneToday.length}`} open={showToday} onToggle={() => setShowToday(!showToday)}>
+            <TaskGroup>{doneToday.map(row)}</TaskGroup>
+          </DoneSection></Collapse>
+        )}
+        {earlier.length > 0 && (
+          <Collapse key="earlier"><DoneSection label={`Done earlier · ${earlier.length}`} open={earlierOpen} onToggle={() => setShowEarlier(!earlierOpen)}>
+            <TaskGroup>{earlier.slice(0, 50).map(row)}</TaskGroup>
+          </DoneSection></Collapse>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
 
 const Label = ({ children }: { children: ReactNode }) => <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">{children}</h2>
 
-/** Dark card with a ring: how much of today's work is done */
+/** Dark card with a ring: how much of today's work is done. Always there, starting at 0. */
 function Progress({ done, open, compact }: { done: number; open: number; compact?: boolean }) {
   const total = done + open
-  const pct = total ? done / total : 1
+  const pct = total ? done / total : 0
   const R = 30, C = 2 * Math.PI * R
   const caughtUp = open === 0
   if (compact) {
@@ -99,11 +99,11 @@ function Progress({ done, open, compact }: { done: number; open: number; compact
         <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0 -rotate-90">
           <circle cx="20" cy="20" r={r} fill="none" strokeWidth="5" className="stroke-stone-700" />
           <motion.circle cx="20" cy="20" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="stroke-orange-500"
-            strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct) }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+            strokeDasharray={c} initial={{ strokeDashoffset: c, opacity: 0 }} animate={{ strokeDashoffset: c * (1 - pct), opacity: pct ? 1 : 0 }} transition={{ duration: 0.8, ease: 'easeOut' }} />
         </svg>
         <p className="min-w-0 flex-1 truncate text-[15px]">
           <b className="font-bold">{caughtUp ? 'All caught up' : `${open} left`}</b>
-          <span className="text-white/60"> · {total ? `${done}/${total} done today` : 'nothing left'}</span>
+          <span className="text-white/60"> · {total ? `${done}/${total}` : 0} done today</span>
         </p>
       </div>
     )
@@ -114,16 +114,16 @@ function Progress({ done, open, compact }: { done: number; open: number; compact
         <svg viewBox="0 0 76 76" className="h-full w-full -rotate-90">
           <circle cx="38" cy="38" r={R} fill="none" strokeWidth="8" className="stroke-stone-700" />
           <motion.circle cx="38" cy="38" r={R} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-orange-500"
-            strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C * (1 - pct) }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+            strokeDasharray={C} initial={{ strokeDashoffset: C, opacity: 0 }} animate={{ strokeDashoffset: C * (1 - pct), opacity: pct ? 1 : 0 }} transition={{ duration: 0.8, ease: 'easeOut' }} />
         </svg>
         <span className="font-display absolute inset-0 flex items-center justify-center text-lg font-bold">
-          {total ? `${done}/${total}` : <Check className="h-7 w-7" strokeWidth={3} />}
+          {total ? `${done}/${total}` : 0}
         </span>
       </div>
       <div className="min-w-0">
         <p className="font-display text-2xl font-bold leading-tight">{caughtUp ? 'All caught up' : `${open} left`}</p>
         <p className="mt-1 text-[15px] leading-snug text-white/70">
-          {caughtUp ? (done ? 'You finished every task for today. Nice one.' : 'Nothing left to do.') : `You finished ${done} today. Keep going.`}
+          {caughtUp ? (done ? 'You finished every task for today. Nice one.' : 'You finished 0 today. Nothing left to do.') : `You finished ${done} today. ${done ? 'Keep going.' : 'Check one off to start.'}`}
         </p>
       </div>
     </div>
