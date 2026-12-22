@@ -245,7 +245,7 @@ export function AiPanel({ m }: { m: Memory }) {
                       {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className={`text-[15px] font-semibold leading-snug ${t.done ? 'text-stone-400 line-through decoration-stone-300' : ''}`}>{title}</p>
+                      <p className={`pt-[3px] text-[15px] font-semibold leading-snug ${t.done ? 'text-stone-400 line-through decoration-stone-300' : ''}`}>{title}</p>
                       {(t.due || t.owner !== 'me') && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {t.due && (
@@ -258,14 +258,17 @@ export function AiPanel({ m }: { m: Memory }) {
                         </div>
                       )}
                     </div>
-                    {!t.done && t.due && t.due >= dayKey() && (
-                      <button onClick={() => downloadIcs({ title: t.text, start: parseISO(t.due!), allDay: !t.due!.includes('T'), alarmMinutesBefore: 30 })}
-                        className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" title="Add a reminder to your phone's calendar">
-                        <BellPlus className="h-4 w-4" /> Remind
-                      </button>
-                    )}
-                    {/* Made by hand: it goes with the note (the ⋯ menu) */}
-                    {!m.kind && <DeletePlanButton kind="task" id={t.id} what={title} />}
+                    {/* As tall as the checkbox, so everything on the first line shares one center */}
+                    <div className="flex h-7 shrink-0 items-center gap-1">
+                      {!t.done && t.due && t.due >= dayKey() && (
+                        <button onClick={() => downloadIcs({ title: t.text, start: parseISO(t.due!), allDay: !t.due!.includes('T'), alarmMinutesBefore: 30 })}
+                          className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" title="Add a reminder to your phone's calendar">
+                          <BellPlus className="h-4 w-4" /> Remind
+                        </button>
+                      )}
+                      {/* Made by hand: it goes with the note (the ⋯ menu) */}
+                      {!m.kind && <DeletePlanButton kind="task" id={t.id} what={title} />}
+                    </div>
                   </div>
                   {rows.length > 0 && (
                     <dl className={`ml-9 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-stone-100 pt-2.5 text-[13px] dark:border-stone-800 ${t.done ? 'opacity-60' : ''}`}>
