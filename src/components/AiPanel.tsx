@@ -7,14 +7,14 @@ import { aiAvailable, AiError } from '../lib/ai'
 import { doExtract, doPhotos, doTranscribe, kickAi } from '../lib/aiWorker'
 import { placeItem } from '../lib/places'
 import { sameName, samePerson, taggedByAi } from '../lib/noteEdit'
-import { cleanDate, dayKey, peso, splitTask, taskDetailRows, uid } from '../lib/format'
-import { downloadIcs } from '../lib/ics'
+import { cleanDate, dayKey, peso, splitTask, uid } from '../lib/format'
 import { toast, useApp } from '../store'
-import { plansOf, restorable, restorePlan, setTaskDone } from '../lib/planStore'
+import { plansOf, restorable, restorePlan } from '../lib/planStore'
 import { answerPhotoSuggestion, photoSuggestionCount } from '../lib/photoSuggest'
 import { fileOffer } from '../lib/autoFile'
 import { DeletePlanButton } from './DeletePlan'
-import { BellPlus, CalendarDays, Car, Check, CircleCheck, Images, ListTodo, PackageSearch, RefreshCw, RotateCcw, UserPlus, X, HandCoins, type LucideIcon } from 'lucide-react'
+import { TaskGroup, TaskRow } from './TaskRow'
+import { CalendarDays, Car, Check, CircleCheck, Images, ListTodo, PackageSearch, RefreshCw, RotateCcw, UserPlus, X, HandCoins, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 /** Shows what the AI found in a memory, with one-tap actions. */
@@ -234,59 +234,7 @@ export function AiPanel({ m }: { m: Memory }) {
       {tasks.length > 0 && (
         <div>
           <h3 className="section-title !mt-0">Tasks <span className="font-medium text-stone-600 dark:text-stone-400">· {tasks.length}</span></h3>
-          <ul className="space-y-2">
-            {tasks.map((t) => {
-              const { title, details } = splitTask(t.text)
-              const rows = taskDetailRows(details)
-              const dueDay = t.due?.slice(0, 10)
-              const late = !t.done && !!dueDay && dueDay < dayKey()
-              const today = !t.done && dueDay === dayKey()
-              const canRemind = !t.done && !!t.due && t.due >= dayKey()
-              return (
-                <li key={t.id} className="card p-3.5">
-                  <div className="flex items-start gap-3">
-                    <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !t.done) }} data-sound={t.done ? 'off' : 'done'} aria-label={t.done ? 'Mark not done' : 'Mark done'} aria-pressed={!!t.done}
-                      className={`tap-area flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
-                      {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <p className={`pt-[3px] text-[15px] font-semibold leading-snug [overflow-wrap:anywhere] ${t.done ? 'text-stone-400 line-through decoration-stone-300' : ''}`}>{title}</p>
-                      {(t.due || t.owner !== 'me') && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          {t.due && (
-                            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${late ? 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300'
-                              : today ? 'bg-orange-500 text-white' : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'}`}>
-                              {late ? 'Overdue · ' : today ? 'Today' : 'Due '}{today ? (t.due.includes('T') ? ` · ${format(parseISO(t.due), 'h:mm a')}` : '') : fmtDue(t.due)}
-                            </span>
-                          )}
-                          {t.owner !== 'me' && <span className="text-xs font-semibold text-stone-500">For {t.person ?? 'someone else'}</span>}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {rows.length > 0 && (
-                    <dl className={`ml-10 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-stone-100 pt-2.5 text-[13px] dark:border-stone-800 ${t.done ? 'opacity-60' : ''}`}>
-                      {rows.map((r, i) => r.label
-                        ? <div key={i} className="contents"><dt className="text-stone-500 dark:text-stone-400">{r.label}</dt><dd className="font-medium">{r.value}</dd></div>
-                        : <dd key={i} className="col-span-2 text-stone-600 dark:text-stone-300">{r.value}</dd>)}
-                    </dl>
-                  )}
-                  {/* The buttons get their own row, so a long title has the card's full width. Made by hand: no delete, it goes with the note (the ⋯ menu) */}
-                  {(canRemind || !m.kind) && (
-                    <div className="-mb-1.5 ml-10 mt-2.5 flex items-center border-t border-stone-100 pt-1.5 dark:border-stone-800">
-                      {canRemind && (
-                        <button onClick={() => downloadIcs({ title: t.text, start: parseISO(t.due!), allDay: !t.due!.includes('T'), alarmMinutesBefore: 30 })}
-                          className="-ml-2 flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" title="Add a reminder to your phone's calendar">
-                          <BellPlus className="h-4 w-4" /> Remind
-                        </button>
-                      )}
-                      {!m.kind && <span className="ml-auto"><DeletePlanButton kind="task" id={t.id} what={title} /></span>}
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <TaskGroup>{tasks.map((t) => <TaskRow key={t.id} t={t} byHand={m.kind === 'task'} onNote />)}</TaskGroup>
         </div>
       )}
 

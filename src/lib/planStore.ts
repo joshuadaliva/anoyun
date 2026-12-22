@@ -206,7 +206,8 @@ export async function saveFound(memoryId: string, found: Pick<Found, 'tasks' | '
     const saidNo = (x: Item) => x.ref === DISMISSED || dismissed(note.ai?.handled ?? [], x.kind).some((text) => sameTitle(text, x.text))
 
     const used = new Set<string>()
-    for (const x of items) {
+    // A little later each, so they stay in the order you said them
+    for (const [i, x] of items.entries()) {
       const r = match.get(x)
       if (r) {
         const again = used.has(r.key)
@@ -232,7 +233,7 @@ export async function saveFound(memoryId: string, found: Pick<Found, 'tasks' | '
         shared.alsoIn = [...(shared.alsoIn ?? []), memoryId]
         await db.events.update(shared.id, { alsoIn: shared.alsoIn })
       } else if (x.auto && changed && !unsure.has(x) && !(photoOnly && no)) {
-        if (x.t) await db.tasks.add({ id: uid(), memoryId, text: x.t.text, owner: x.t.owner, person: x.t.person, due: x.t.due, createdAt: now, updatedAt: now })
+        if (x.t) await db.tasks.add({ id: uid(), memoryId, text: x.t.text, owner: x.t.owner, person: x.t.person, due: x.t.due, createdAt: now + i, updatedAt: now })
         else await db.events.add({ id: uid(), memoryId, date: x.d!.date, what: x.d!.what, createdAt: now, updatedAt: now })
       } else if (!no) {
         const why = x.auto && { again: true }

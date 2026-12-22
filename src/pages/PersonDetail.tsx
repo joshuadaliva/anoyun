@@ -12,7 +12,7 @@ import { Icon } from '../components/Icon'
 import { Field, PageHeader, Sheet } from '../components/ui'
 import { Avatar } from './People'
 import { toast, confirmDelete } from '../store'
-import { Cake } from 'lucide-react'
+import { Cake, Trash2 } from 'lucide-react'
 
 export default function PersonDetail() {
   const { id } = useParams()
@@ -29,15 +29,20 @@ export default function PersonDetail() {
 
   async function remove() {
     const copy = person!
-    if (!await confirmDelete({ title: `Remove ${copy.name}?`, body: 'Their details are removed. Memories that mention them are kept.', confirmLabel: 'Remove' })) return
+    if (!await confirmDelete({ title: `Delete ${copy.name}?`, body: 'Their details are deleted. Memories and debts with them are kept.' })) return
     await db.people.delete(copy.id)
     nav('/people', { replace: true })
-    toast(`${copy.name} removed. Memories were kept.`, { label: 'Undo', run: () => db.people.put(copy) }, 6000)
+    toast(`${copy.name} deleted. Memories were kept.`, { label: 'Undo', run: () => db.people.put(copy) }, 6000)
   }
 
   return (
     <div>
-      <PageHeader title="" right={<button onClick={() => setEditing(true)} className="head-btn" aria-label="Edit person" title="Edit"><Icon name="edit" className="h-[18px] w-[18px]" /></button>} />
+      <PageHeader title="" right={
+        <div className="flex items-center gap-2">
+          <button onClick={() => setEditing(true)} className="head-btn" aria-label="Edit person" title="Edit"><Icon name="edit" className="h-[18px] w-[18px]" /></button>
+          <button onClick={remove} className="head-btn hover:text-red-600" aria-label="Delete person" title="Delete"><Trash2 className="h-[18px] w-[18px]" /></button>
+        </div>
+      } />
       <div className="-mt-4 mb-4 flex flex-col items-center text-center">
         <Avatar name={person.name} photo={person.photo} size="h-20 w-20 text-3xl" />
         <h1 className="mt-2 text-2xl font-bold">{person.name}</h1>

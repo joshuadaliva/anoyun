@@ -9,16 +9,15 @@ import type { Upcoming } from '../lib/upcoming'
 import { eventCheckKey } from '../lib/planKeys'
 import { answer, undoAnswer } from '../lib/checkin'
 import { db } from '../db'
-import { dayKey, splitTask } from '../lib/format'
+import { dayKey } from '../lib/format'
 import { toast } from '../store'
 import { Sheet } from './ui'
 import type { CheckinOutcome } from '../types'
 import { downloadIcs } from '../lib/ics'
-import { DeletePlanButton, removePlan } from './DeletePlan'
-import { TodoRow } from './TodoList'
+import { removePlan } from './DeletePlan'
+import { TaskGroup, TaskRow } from './TaskRow'
 import { EmptyEvents, EmptyTasks } from './EmptyPreview'
 import type { Todo } from '../lib/todos'
-import { setTaskDone } from '../lib/planStore'
 import { useFocusParam, useScrollToFocus } from '../lib/focus'
 
 function Heading({ title, n }: { title: string; n: number }) {
@@ -40,6 +39,7 @@ export function TasksList({ compact = false }: { compact?: boolean }) {
   // Opened from a note's "Task" tag: open "Done earlier" when that's where its tasks are
   const earlierOpen = showEarlier ?? (!!focus && earlier.some((x) => x.m.id === focus))
   const showProgress = data.open === 0 || doneToday.length > 0
+  const row = (x: Todo) => <TaskRow key={x.t.id} t={x.t} byHand={x.m.kind === 'task'} focus={x.m.id === focus} />
 
   return (
     <div>
@@ -47,12 +47,12 @@ export function TasksList({ compact = false }: { compact?: boolean }) {
 
       {[...data.groups].map(([title, items]) => (
         <section key={title} className="mt-6">
-          <Heading title={title} n={items.length} />
-          <ul className="mt-2 space-y-2">
+          <h2 className={`mb-2 px-1 font-sans text-[15px] font-bold ${title === 'Overdue' ? 'text-red-700 dark:text-red-400' : ''}`}>{title} <span className="ml-1 font-normal text-stone-500 dark:text-stone-400">{items.length}</span></h2>
+          <TaskGroup>
             <AnimatePresence initial={false}>
-              {items.map((x) => <TodoRow key={x.t.id} x={x} focus={x.m.id === focus} />)}
+              {items.map(row)}
             </AnimatePresence>
-          </ul>
+          </TaskGroup>
         </section>
       ))}
 
@@ -68,12 +68,12 @@ export function TasksList({ compact = false }: { compact?: boolean }) {
 
       {doneToday.length > 0 && (
         <DoneSection label={`Done today · ${doneToday.length}`} open={showToday} onToggle={() => setShowToday(!showToday)}>
-          {doneToday.map((x) => <DoneCard key={x.t.id} x={x} focus={x.m.id === focus} when={format(x.t.done!, 'h:mm a')} />)}
+          <TaskGroup>{doneToday.map(row)}</TaskGroup>
         </DoneSection>
       )}
       {earlier.length > 0 && (
         <DoneSection label={`Done earlier · ${earlier.length}`} open={earlierOpen} onToggle={() => setShowEarlier(!earlierOpen)}>
-          {earlier.slice(0, 50).map((x) => <DoneCard key={x.t.id} x={x} focus={x.m.id === focus} when={format(x.t.done!, isThisYear(x.t.done!) ? 'MMM d · h:mm a' : 'MMM d, yyyy')} />)}
+          <TaskGroup>{earlier.slice(0, 50).map(row)}</TaskGroup>
         </DoneSection>
       )}
     </div>
@@ -134,25 +134,8 @@ function DoneSection({ label, open, onToggle, children }: { label: string; open:
         <Label>{label}</Label>
         <ChevronDown className={`ml-auto h-5 w-5 text-stone-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <ul className="mt-3 space-y-2">{children}</ul>}
+      {open && <div className="mt-3">{children}</div>}
     </section>
-  )
-}
-
-/** A finished task: white card, filled check (tap to undo), when it was done */
-function DoneCard({ x, when, focus }: { x: Todo; when: string; focus?: boolean }) {
-  return (
-    <li data-focus={focus ? 'true' : undefined} className={`flex items-start gap-3.5 rounded-2xl bg-white p-4 dark:bg-stone-900 ${focus ? 'focus-flash' : ''}`}>
-      <button onClick={() => setTaskDone(x.t.id, false)} data-sound="off" aria-label="Mark not done" aria-pressed
-        className="tap-area mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-600 text-white transition active:scale-90">
-        <Check className="h-4 w-4" strokeWidth={3} />
-      </button>
-      <Link to={`/memory/${x.m.id}`} className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[15px] leading-snug text-stone-500 line-through decoration-stone-400 dark:text-stone-400">{splitTask(x.t.text).title}</p>
-        <p className="mt-0.5 text-sm text-stone-500">{when}{x.t.owner === 'other' && ` · ${x.t.person ?? 'Someone'}`}</p>
-      </Link>
-      <DeletePlanButton kind="task" id={x.t.id} what={splitTask(x.t.text).title} />
-    </li>
   )
 }
 
@@ -203,7 +186,7 @@ export function EventsList() {
 function PastEvents({ items, open, onToggle, row }: { items: Upcoming[]; open: boolean; onToggle: () => void; row: (u: Upcoming, o: { past?: boolean }) => ReactNode }) {
   return (
     <DoneSection label={`Earlier · ${items.length}`} open={open} onToggle={onToggle}>
-      {items.map((u) => row(u, { past: true }))}
+      <ul className="space-y-2">{items.map((u) => row(u, { past: true }))}</ul>
     </DoneSection>
   )
 }

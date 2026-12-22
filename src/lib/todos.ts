@@ -19,7 +19,7 @@ export async function allTodos() {
     overdue: open.filter((x) => day(x.t) && day(x.t)! < today).sort(byDue),
     today: open.filter((x) => day(x.t) === today).sort(byDue),
     upcoming: open.filter((x) => day(x.t) && day(x.t)! > today).sort(byDue),
-    someday: open.filter((x) => !x.t.due).sort((a, b) => b.m.createdAt - a.m.createdAt),
+    someday: open.filter((x) => !x.t.due).sort((a, b) => b.m.createdAt - a.m.createdAt || a.t.createdAt - b.t.createdAt),
     done: list.filter((x) => x.t.done).sort((a, b) => b.t.done! - a.t.done!),
   }
 }

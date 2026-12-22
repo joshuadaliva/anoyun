@@ -5,10 +5,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { isThisYear, isToday, isYesterday, format } from 'date-fns'
 import { Lock, MessagesSquare, Plus, Search, Trash2 } from 'lucide-react'
 import { db } from '../db'
-import type { Conversation } from '../types'
+import { removeConversation, startNewChat } from '../lib/useAsk'
 import { PageHeader, Reveal } from '../components/ui'
 import { EmptyConversations } from '../components/EmptyPreview'
-import { toast, confirmDelete } from '../store'
 
 const when = (ts: number) => isToday(ts) ? format(ts, 'h:mm a') : isYesterday(ts) ? 'Yesterday' : format(ts, isThisYear(ts) ? 'MMM d' : 'MMM d, yyyy')
 
@@ -20,19 +19,8 @@ export default function Conversations() {
   const needle = q.trim().toLowerCase()
   const list = all?.filter((c) => !needle || c.msgs.some((m) => m.text.toLowerCase().includes(needle)))
 
-  async function remove(c: Conversation) {
-    if (!await confirmDelete({ title: 'Delete this conversation?', body: `“${c.title.slice(0, 60)}” will be removed. Your notes are not affected.` })) return
-    await db.conversations.delete(c.id)
-    // If it was the open one, start fresh next time instead of showing a deleted chat
-    if (sessionStorage.getItem('ask-conversation') === c.id) {
-      sessionStorage.removeItem('ask-conversation')
-      sessionStorage.removeItem('ask-chat')
-    }
-    toast('Conversation deleted.', { label: 'Undo', run: () => db.conversations.put(c) }, 6000)
-  }
   function startNew() {
-    sessionStorage.removeItem('ask-conversation')
-    sessionStorage.removeItem('ask-chat')
+    startNewChat()
     // A new chat opens the chat screen, ready to type (the mic is still there)
     nav('/ask?new=1')
   }
@@ -72,7 +60,7 @@ export default function Conversations() {
                       <p className="muted mt-0.5 line-clamp-2 text-[13px]">{last ? last.text : 'No answer yet'}</p>
                       <p className="mt-1.5 text-xs font-medium text-stone-500 dark:text-stone-400">{questions} {questions === 1 ? 'question' : 'questions'}</p>
                     </Link>
-                    <button onClick={() => remove(c)} className="icon-btn -mr-1 h-9 w-9 shrink-0 text-stone-400 hover:text-red-600" aria-label={`Delete “${c.title}”`}>
+                    <button onClick={() => removeConversation(c.id)} className="icon-btn -mr-1 h-9 w-9 shrink-0 text-stone-400 hover:text-red-600" aria-label={`Delete “${c.title}”`}>
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

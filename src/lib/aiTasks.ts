@@ -68,7 +68,7 @@ const EXTRACT_SCHEMA = {
           text: { type: 'string' },
           owner: { type: 'string', enum: ['me', 'other'] },
           person: { type: 'string' },
-          due: { type: 'string', description: 'yyyy-MM-dd or yyyy-MM-ddTHH:mm, resolved from relative words like "bukas"/"tomorrow". Omit if unknown.' },
+          due: { type: 'string', description: 'yyyy-MM-dd or yyyy-MM-ddTHH:mm, resolved from relative words like "bukas"/"tomorrow" and "mamaya"/"later today"/"tonight" (= the day the note was written). Omit if unknown.' },
           quote: { type: 'string', description: QUOTE },
         },
         required: ['text', 'owner', 'quote'],
@@ -168,6 +168,8 @@ Routine checks (id = label): ${checkTypes.map((c) => `${c.id} = ${c.label}`).joi
 Rules for this note:
 - List tasks and dates from BOTH parts. When the writer's words point at something in the photos ("bayaran ko 'to", "eto yung schedule"), make ONE item and fill in details (amount, name, which bill or assignment) from the photo text, with quote = the writer's words.
 - Dates: the writer's own date ALWAYS wins ("bukas", "sa Lunes" = when they plan to do it). Use a date from the photos only when the writer gave none. If the photo shows a different deadline, keep the writer's date as due and add the deadline to the text, e.g. "Gawin ang essay (due Dec 22)". Never make a second item for that deadline.
+- "mamaya", "mamayang gabi", "ngayong araw", "today", "tonight" = the day the note was written: always set that day as due / date. Add a time only if the writer states one.
+- A time word at the start covers the whole list after it, also in the next sentences, until another time is said: "Mamaya, kailangan kong maghugas, magsaing. Kailangan ko din maglaba" = 3 tasks, all due that day.
 - quote must be copied from WRITER'S WORDS. Things only in the photos get quote "".
 - If the same thing appears in more than one photo (front and back of one bill, two screenshots of one invite), or in both the words and a photo, make only ONE item. Different things on the same topic (3 exams on one schedule, 2 different bills) stay separate items.
 - If there are no writer's words, list the tasks and dates the photos show.
@@ -175,7 +177,7 @@ Rules for this note:
 - Never take dates that are only mentioned in articles, news, social media posts, ads, announcements for the public, or other general reading (e.g. "the concert is on Jan 5" in an article). That text is kept for search; it is not a task or event.
 - title, placement, parking, debt and checks come from the writer's words (title may use the photos only when there are no words).
 ${known.length ? `- This note was read before. ALREADY SAVED below lists what is saved from it, and what the writer removed. For EVERY task and date you list, set same_as to the id of the item it is, even if you would word it differently, in another language, with fewer details, or call it an event instead of a task (or the other way around). Items marked "removed" count too. Use "new" only for something really not on the list. A different bill, or the same bill for another due date, is "new".
-- Keep listing the saved items the note still mentions, with their dates and details.
+- Keep listing the saved items the note still mentions, with their dates and details. A saved item with "no date" gets one if the note gives it.
 ` : ''}${m.tags.length ? `- Tags already on this note: ${m.tags.join(', ')}. Use these again; give a new tag only for a topic they don't cover.\n` : ''}${m.removedTags?.length ? `- Never use these tags: ${m.removedTags.join(', ')}.\n` : ''}
 ${known.length ? `ALREADY SAVED (id | kind | text | day | state):\n${known.map((k) => `${k.id} | ${k.kind} | ${k.text} | ${k.day ?? 'no date'} | ${k.state}`).join('\n')}\n\n` : ''}${body}`,
     }],
@@ -188,13 +190,14 @@ ${known.length ? `ALREADY SAVED (id | kind | text | day | state):\n${known.map((
   // Nothing in the answer is taken for granted: an item with a part missing or a date that doesn't exist never costs you the rest
   const foundTasks = objects(r.tasks).flatMap((x) => {
     const t: ExtractedTask = { text: str(x.text), owner: x.owner === 'other' ? 'other' : 'me', person: str(x.person) || undefined, due: cleanDate(x.due) }
-    return t.text ? [{ t, mine: said(str(x.quote)), ref: refs.get(str(x.same_as)) }] : []
+    return t.text ? [{ t, quote: str(x.quote), mine: said(str(x.quote)), ref: refs.get(str(x.same_as)) }] : []
   })
   // An event needs a real day
   const foundDates = objects(r.dates).flatMap((x) => {
     const [what, date] = [str(x.what), cleanDate(x.date)]
     return what && date ? [{ d: { date, what } as FoundDate, mine: said(str(x.quote)), ref: refs.get(str(x.same_as)) }] : []
   })
+  dateToday(own, m.date, foundTasks)
   const placement = { item: str(object(r.placement).item), location: str(object(r.placement).location) }
   const debt = readDebt(object(r.debt))
   const spot = str(object(r.parking).spot)
@@ -220,6 +223,21 @@ ${known.length ? `ALREADY SAVED (id | kind | text | day | state):\n${known.map((
     tasks: tasks.map((x) => ({ t: x.t, auto: auto(x), ref: x.ref })),
     dates: dates.map((x) => ({ d: x.d, auto: auto(x), ref: x.ref })),
   }
+}
+
+/** "mamaya" and the like: later on the day the note was written. ("ngayon" alone is left to the AI: "hanggang ngayon", "ngayong buwan".) */
+const TODAY = /\b(mamaya|mamayang|ngayong (araw|umaga|tanghali|hapon|gabi)|today|tonight)\b/i
+/** Any other day, so "mamaya" may not be about everything in the note */
+const OTHER_TIME = /\b(bukas|makalawa|kahapon|kagabi|kanina|kinabukasan|susunod|lunes|martes|miy[ei]rkules|huwebes|biyernes|sabado|linggo|buwan|taon|araw-araw|minsan|balang|tomorrow|yesterday|next|someday|every|(mon|tues|wednes|thurs|fri|satur|sun)day|week|weekend|month|year|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]* \d{1,2}|\d{1,2}[/-]\d{1,2})\b/i
+
+/**
+ * The AI sometimes leaves out the date of "mamaya". Checked here in code, only for tasks from your own words that have no date:
+ *   - the words the task comes from say it, or
+ *   - the note says it, names no other day, and the AI gave NO task a date ("Mamaya, maghugas, magsaing. Maglaba din").
+ */
+export function dateToday(own: string, day: string, tasks: Array<{ t: ExtractedTask; quote: string; mine: boolean }>) {
+  const wholeNote = TODAY.test(own) && !OTHER_TIME.test(own) && !tasks.some((x) => x.t.due)
+  for (const x of tasks) if (x.mine && !x.t.due && (wholeNote || (TODAY.test(x.quote) && !OTHER_TIME.test(x.quote)))) x.t.due = day
 }
 
 /** The answer's shape when the note has saved items: each task / date must also say which one it is */

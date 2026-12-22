@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowUp, History, Mic, Plus, Square, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowUp, History, Mic, Plus, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { setSetting } from '../db'
-import { ASK_SUGGESTIONS, useAsk } from '../lib/useAsk'
+import { ASK_SUGGESTIONS, removeConversation, useAsk } from '../lib/useAsk'
 import { Bubble, NoKeyNotice, Thinking } from '../components/AskParts'
 import { speechSupported, stopSpeaking } from '../lib/speak'
 import { duration } from '../lib/format'
@@ -11,7 +11,7 @@ import { PageHeader } from '../components/ui'
 
 export default function Ask() {
   const [params, setParams] = useSearchParams()
-  const { msgs, busy, send, retry, toggleVoice, cancel, cancelVoice, reset: startOver, rec, aiOn, hasKey, online, prefs } = useAsk({ open: params.get('c') })
+  const { msgs, busy, send, retry, toggleVoice, cancel, cancelVoice, reset: startOver, convId, rec, aiOn, hasKey, online, prefs } = useAsk({ open: params.get('c') })
   const [input, setInput] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -28,6 +28,9 @@ export default function Ask() {
   // New conversation: also drop ?c= so coming back doesn't reopen the old one
   const reset = () => { startOver(); setParams({}, { replace: true }) }
 
+  // Deleted: stay here with an empty chat
+  const remove = async () => { if (convId && await removeConversation(convId)) setParams({}, { replace: true }) }
+
   function submit(q: string) {
     if (!q.trim()) return
     setInput('')
@@ -36,7 +39,7 @@ export default function Ask() {
 
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
-      <PageHeader title="Ask" subtitle={aiOn ? 'Answers come only from what you saved' : online ? 'Add a Gemini key in Settings to turn on AI' : 'Offline: keyword matches only'}
+      <PageHeader title="Ask" subtitle={msgs.length > 0 && online ? undefined : aiOn ? 'Answers come only from what you saved' : online ? 'Add a Gemini key in Settings to turn on AI' : 'Offline: keyword matches only'}
         right={
           <div className="flex items-center">
             {speechSupported && (
@@ -47,6 +50,7 @@ export default function Ask() {
             )}
             <Link to="/conversations" className="icon-btn" aria-label="All conversations" title="All conversations"><History className="h-5 w-5" /></Link>
             {msgs.length > 0 && <button onClick={reset} className="icon-btn" aria-label="New conversation" title="New conversation"><Plus className="h-5 w-5" /></button>}
+            {msgs.length > 0 && convId && <button onClick={remove} className="icon-btn text-stone-400 hover:text-red-600" aria-label="Delete conversation" title="Delete conversation"><Trash2 className="h-5 w-5" /></button>}
           </div>
         } />
 

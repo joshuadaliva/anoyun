@@ -88,7 +88,7 @@ export interface Task {
   done?: number
   /** The due date before "Tomorrow" moved it in the daily check-in */
   movedFrom?: string
-  /** You tapped Add on a photo suggestion */
+  /** You tapped Add on a photo suggestion, or edited the task: the AI never changes it */
   added?: boolean
   createdAt: number
   updatedAt: number
