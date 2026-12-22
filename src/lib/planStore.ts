@@ -11,11 +11,11 @@
  *   - Something you deleted or dismissed stays away.
  */
 import { db } from '../db'
-import type { CalEvent, ExtractedTask, FoundDate, Memory, RemovedPlan, Task } from '../types'
+import type { CalEvent, CheckinRecord, ExtractedTask, FoundDate, Memory, RemovedPlan, Task } from '../types'
 import type { Found } from './aiTasks'
 import { cleanDate, splitTask, uid } from './format'
 import { sameItem, sameTitle, sameWithDetail } from './plans'
-import { dismissed, eventCheckKey, taskCheckKey } from './planKeys'
+import { dismissed, eventCheckKey, refOf, taskCheckKey } from './planKeys'
 
 
 const day = (s?: string) => s?.slice(0, 10)
@@ -355,24 +355,34 @@ export async function plansOf(memoryId: string) {
   return { tasks, events }
 }
 
-/** Delete a note with its tasks and events (an event another note also mentions stays, with that note). Returns a function that puts everything back (Undo). */
+/** Delete a note with its tasks, events and their check-in answers (an event another note also mentions stays, with that note). Returns a function that puts everything back (Undo). */
 export async function deleteMemory(id: string) {
   /** events = this note's own, and other notes' events that it also mentions */
-  let saved: { m?: Memory; tasks: Task[]; events: CalEvent[] } = { tasks: [], events: [] }
-  await db.transaction('rw', db.memories, db.tasks, db.events, async () => {
+  let saved: { m?: Memory; tasks: Task[]; events: CalEvent[]; answers: CheckinRecord[] } = { tasks: [], events: [], answers: [] }
+  await db.transaction('rw', db.memories, db.tasks, db.events, db.checkins, async () => {
     const [m, tasks, events] = await Promise.all([
       db.memories.get(id),
       db.tasks.where('memoryId').equals(id).toArray(),
       db.events.filter((e) => notesOf(e).includes(id)).toArray(),
     ])
-    saved = { m, tasks, events }
     await db.memories.delete(id)
     await db.tasks.bulkDelete(tasks.map((t) => t.id))
     await letGo(events.filter((e) => e.memoryId === id))
+    // An event that moved to another note keeps its answer
+    const left = await db.events.bulkGet(events.map((e) => e.id))
+    const goneKeys = [...tasks.map((t) => taskCheckKey(t.id)), ...events.filter((_, i) => !left[i]).map((e) => eventCheckKey(e.id))]
+    const answers = (await db.checkins.bulkGet(goneKeys)).flatMap((r) => r ?? [])
+    await db.checkins.bulkDelete(goneKeys)
+    saved = { m, tasks, events, answers }
   })
   return () => db.transaction('rw', db.memories, db.tasks, db.events, db.checkins, async () => {
     if (saved.m) await db.memories.put(saved.m)
     await db.tasks.bulkPut(saved.tasks)
     if (saved.m) for (const e of saved.events) await comeBack(e, id, saved.events)
+    // Only for what is really back: an event can come back as another note's copy, which has its own answer
+    for (const r of saved.answers) {
+      const row = r.kind === 'task' ? await db.tasks.get(refOf(r.id)) : await db.events.get(refOf(r.id))
+      if (row) await db.checkins.put(r)
+    }
   })
 }

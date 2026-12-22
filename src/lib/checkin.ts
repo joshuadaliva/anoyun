@@ -108,12 +108,14 @@ export async function computeCheckin(now = Date.now()) {
   pending.sort((a, b) => a.ready - b.ready)
   later.sort((a, b) => a.ready - b.ready)
   // Only answers that still hold. A task unticked on the Tasks page (or moved back to today) is waiting again,
-  // so its old answer would show the same thing twice.
+  // so its old answer would show the same thing twice. One whose task or event was deleted doesn't show.
   const waiting = new Set([...pending, ...later].map((x) => x.key))
   const taskOf = new Map(tasks.map((t) => [taskCheckKey(t.id), t]))
+  const eventKeys = new Set(events.map((e) => eventCheckKey(e.id)))
   const holds = (r: CheckinRecord) => {
+    if (waiting.has(r.id)) return false
     const t = taskOf.get(r.id)
-    return !waiting.has(r.id) && (!t || (r.outcome === 'done') === !!t.done)
+    return t ? (r.outcome === 'done') === !!t.done : eventKeys.has(r.id)
   }
   const answeredToday = recs.filter((r) => r.day === today && holds(r)).sort((a, b) => b.answeredAt - a.answeredAt)
   return { pending, later, answeredToday, hour }
