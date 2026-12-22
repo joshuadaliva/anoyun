@@ -107,7 +107,15 @@ export async function computeCheckin(now = Date.now()) {
   // Oldest first, so overdue things come before today's
   pending.sort((a, b) => a.ready - b.ready)
   later.sort((a, b) => a.ready - b.ready)
-  const answeredToday = recs.filter((r) => r.day === today).sort((a, b) => b.answeredAt - a.answeredAt)
+  // Only answers that still hold. A task unticked on the Tasks page (or moved back to today) is waiting again,
+  // so its old answer would show the same thing twice.
+  const waiting = new Set([...pending, ...later].map((x) => x.key))
+  const taskOf = new Map(tasks.map((t) => [taskCheckKey(t.id), t]))
+  const holds = (r: CheckinRecord) => {
+    const t = taskOf.get(r.id)
+    return !waiting.has(r.id) && (!t || (r.outcome === 'done') === !!t.done)
+  }
+  const answeredToday = recs.filter((r) => r.day === today && holds(r)).sort((a, b) => b.answeredAt - a.answeredAt)
   return { pending, later, answeredToday, hour }
 }
 

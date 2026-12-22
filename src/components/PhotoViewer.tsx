@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
+import { playSwipe } from '../lib/sounds'
 
 /**
  * Full-screen photo viewer: black background, the photo as big as the screen allows.
@@ -178,10 +179,12 @@ function Viewer({ photos, start, onClose }: { photos: Blob[]; start: number; onC
     if (scale.get() <= 1.02) {
       if (scale.get() !== 1) reset()
       const w = window.innerWidth
-      if (swipeX.get() < -w / 5) go(1)
-      else if (swipeX.get() > w / 5) go(-1)
-      else animate(swipeX, 0, { type: 'spring', stiffness: 400, damping: 36 })
-      if (dismissY.get() > 120) return onClose()
+      const d = swipeX.get() < -w / 5 ? 1 : swipeX.get() > w / 5 ? -1 : 0
+      if (d) {
+        if (photos[i + d]) playSwipe('swish', d > 0 ? 0.2 : 0.8)
+        go(d)
+      } else animate(swipeX, 0, { type: 'spring', stiffness: 400, damping: 36 })
+      if (dismissY.get() > 120) { playSwipe('swish'); return onClose() }
       animate(dismissY, 0, { type: 'spring', stiffness: 400, damping: 36 })
     } else clampPan()
 

@@ -34,13 +34,11 @@ function dueText(due: string) {
   return due.includes('T') ? `${word} ${format(d, 'h:mm a')}` : word
 }
 
-const iconBtn = 'flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 active:scale-90 dark:text-stone-400 dark:hover:bg-stone-800'
-
 /**
- * A task on ONE line, the same everywhere: checkbox, what to do (cut with … when long), then the two most used buttons,
- * view and edit. Remind and delete are in the ⋯ menu.
- * On its note's page (onNote): tap it to go to that task on the Tasks page.
- * On the Tasks page: tap it, or View, for the panel with everything about it.
+ * A task on ONE line, the same everywhere: checkbox, what to do (cut with … when long), then the two most used buttons.
+ * The rest is in the ⋯ menu.
+ * On its note's page (onNote): remind and edit. Tap it to go to that task on the Tasks page.
+ * On the Tasks page: view and edit. Tap it, or View, for the panel with everything about it.
  * byHand = you made it on the New screen: it IS its note, so Edit opens the note's Edit screen, and on the note's page
  * it has no delete of its own (it goes with the note, the ⋯ menu).
  */
@@ -52,6 +50,12 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
   // Shown right away on tap; the row then leaves its list still checked
   const [ticked, setTicked] = useState<boolean | null>(null)
   useEffect(() => setTicked(null), [t.done])
+  // Quick taps can end where they started, so t.done never changes: after a moment what is saved always wins
+  useEffect(() => {
+    if (ticked === null) return
+    const id = setTimeout(() => setTicked(null), 1000)
+    return () => clearTimeout(id)
+  }, [ticked])
   const done = ticked ?? !!t.done
   const { title } = splitTask(t.text)
   const due = cleanDate(t.due)
@@ -74,7 +78,7 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
   const remove = () => { setViewing(false); void removePlan('task', t.id) }
 
   const more: MenuItem[] = [
-    ...(t.done ? [] : [{ icon: BellPlus, label: 'Remind me', run: remind }]),
+    ...(t.done || onNote ? [] : [{ icon: BellPlus, label: 'Remind me', run: remind }]),
     ...(onNote && byHand ? [] : [{ icon: Trash2, label: 'Delete task', run: remove, danger: true }]),
   ]
 
@@ -86,14 +90,15 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
           className={`tap-area mt-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition active:scale-90 ${done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
           {done && <Check className="h-4 w-4" strokeWidth={3} />}
         </button>
-        <div className="flex min-w-0 flex-1 items-center pr-1.5">
+        <div className="flex min-w-0 flex-1 items-center pr-2.5">
           {onNote
             ? <Link to={`/tasks?task=${t.id}`} title={title} className={words}>{title}</Link>
             : <button onClick={() => setViewing(true)} title={title} className={words}>{title}</button>}
-          <div className="ml-1.5 flex shrink-0 items-center">
-            {!onNote && <button onClick={() => setViewing(true)} aria-label={`View: ${title}`} title="View" className={iconBtn}><Eye className="h-[18px] w-[18px]" /></button>}
-            <button onClick={() => edit()} aria-label={`Edit: ${title}`} title="Edit" className={iconBtn}><Icon name="edit" className="h-[17px] w-[17px]" /></button>
-            {more.length > 0 && <MoreMenu label={`More: ${title}`} items={more} className={iconBtn} openClass="bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300" />}
+          <div className="ml-2 flex shrink-0 items-center gap-1.5">
+            {!onNote && <button onClick={() => setViewing(true)} aria-label={`View: ${title}`} title="View" className="row-btn"><Eye className="h-4 w-4" /></button>}
+            {onNote && !t.done && <button onClick={remind} aria-label={`Remind me: ${title}`} title="Remind me" className="row-btn"><BellPlus className="h-4 w-4" /></button>}
+            <button onClick={() => edit()} aria-label={`Edit: ${title}`} title="Edit" className="row-btn"><Icon name="edit" className="h-[15px] w-[15px]" /></button>
+            {more.length > 0 && <MoreMenu label={`More: ${title}`} items={more} className="row-btn" gap={4} />}
           </div>
         </div>
       </div>

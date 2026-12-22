@@ -55,6 +55,14 @@
 @utility head-btn-on {
   @apply border-orange-200 bg-orange-100 text-orange-700 hover:border-orange-300 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300;
 }
+/* The same circle a little smaller, for the buttons beside a row (tasks). Finger-sized: the tap area is 38 x 44px */
+@utility row-btn {
+  @apply head-btn shrink-0 text-stone-600 dark:border-stone-700 dark:text-stone-300;
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  &::after { content: ""; position: absolute; inset: -7px -4px; }
+}
 /* The same white button with a word, for when the icon alone isn't clear (Lock) */
 @utility head-pill {
   @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 text-sm font-semibold text-stone-700 transition hover:border-stone-300 active:scale-95 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-700;

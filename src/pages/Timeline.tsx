@@ -18,6 +18,7 @@ import { checkIcon } from '../lib/checkIcons'
 import { WeekStrip } from '../components/WeekStrip'
 import { allEvents, allTasks } from '../lib/plans'
 import { filedIds } from '../lib/autoFile'
+import { smoothScroll } from '../lib/scroll'
 import { totalOpen, withBalances } from '../lib/debts'
 
 /** Everything you record, in one stream: notes plus what the tools logged. */
@@ -93,7 +94,7 @@ export default function Timeline() {
     if (!picked) return
     const el = document.getElementById(`day-${picked}`)
     if (!el) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    smoothScroll(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     const t = setTimeout(() => setPicked(null), 2500)
     return () => clearTimeout(t)
   }, [picked, data])
@@ -139,7 +140,7 @@ function BackToWeek({ target }: { target: RefObject<HTMLDivElement | null> }) {
         <div style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }} className="pointer-events-none fixed inset-x-0 z-[45] flex justify-center">
           <motion.button key="top" initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 500, damping: 32 }} whileTap={{ scale: 0.92 }}
-            onClick={() => { navigator.vibrate?.(10); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+            onClick={() => { navigator.vibrate?.(10); smoothScroll(() => window.scrollTo({ top: 0, behavior: 'smooth' })) }}
             className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-stone-900/15 dark:bg-stone-100 dark:text-stone-900">
             <ArrowUp className="h-4 w-4" strokeWidth={2.4} /> This week
           </motion.button>

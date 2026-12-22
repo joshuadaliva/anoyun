@@ -15,6 +15,7 @@ import { db, getSetting, setSetting } from '../db'
 import { useApp } from '../store'
 import { answer, computeCheckin, describe, DEFAULT_CHECKIN, getCheckinPrefs, undoAnswer, type CheckItem, type CheckinPrefs } from '../lib/checkin'
 import { dayKey } from '../lib/format'
+import { playSwipe } from '../lib/sounds'
 import type { CheckinOutcome, CheckinRecord } from '../types'
 import { Sheet } from './ui'
 
@@ -192,12 +193,20 @@ function Deck({ items, session, onAnswered, onUndo }: {
     return false
   }
 
+  /** By finger or arrow key: sounds like the button on that side */
+  const swipeAloud = (d: 1 | -1) => {
+    if (busy.current) return false
+    if (d > 0) playSwipe(mode === 'main' ? 'done' : 'tick', 0.8)
+    else playSwipe(mode === 'main' ? 'swish' : 'thud', 0.2)
+    return swipe(d)
+  }
+
   // Arrow keys on a computer
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return
-      if (e.key === 'ArrowRight') swipe(1)
-      if (e.key === 'ArrowLeft') swipe(-1)
+      if (e.key === 'ArrowRight') swipeAloud(1)
+      if (e.key === 'ArrowLeft') swipeAloud(-1)
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
@@ -223,7 +232,7 @@ function Deck({ items, session, onAnswered, onUndo }: {
               style={{ transform: `translateY(${depth * 14}px) scale(${1 - depth * 0.05})`, opacity: depth === 1 ? 0.7 : 0.4 }} />
           )
         })}
-        <TopCard key={top.key} x={top} drag={mx} flyRef={flyRef} yes={labels.yes} no={labels.no} onSwipe={swipe} />
+        <TopCard key={top.key} x={top} drag={mx} flyRef={flyRef} yes={labels.yes} no={labels.no} onSwipe={swipeAloud} />
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -277,8 +286,9 @@ function TopCard({ x, drag, flyRef, yes, no, onSwipe }: {
   useEffect(() => {
     flyRef.current = async (dir) => {
       const opts = { duration: 0.24, ease: 'easeIn' as const }
-      if (dir) await Promise.all([animate(mx, dir * 520, opts), animate(opacity, 0, opts)])
-      else await Promise.all([animate(my, -360, opts), animate(opacity, 0, opts)])
+      const away = Promise.all([dir ? animate(mx, dir * 520, opts) : animate(my, -360, opts), animate(opacity, 0, opts)])
+      // Touching the card while it leaves stops it, and then it never says it's finished: the answer is saved anyway
+      await Promise.race([away, new Promise((r) => setTimeout(r, 400))])
     }
     return () => { flyRef.current = null }
   }, [flyRef, mx, my, opacity])

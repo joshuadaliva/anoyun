@@ -80,6 +80,11 @@ function play(name: Sound, x = 0.5, late = LATE) {
   } catch { /* no audio on this device: the button still works */ }
 }
 
+/** For swipes, which are not a tap on a button. `x` = the side it comes from (0 left – 1 right) */
+export function playSwipe(name: Sound, x = 0.5) {
+  if (on) play(name, x)
+}
+
 /** Stop everything that is playing or about to play */
 function cut() {
   waiting = 0
