@@ -10,6 +10,7 @@ import { toast, useApp } from '../store'
 import { AiSettings } from '../components/AiSettings'
 import { KeyRound, Monitor, RectangleHorizontalPlay, Moon, Sun, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
+import { setButtonSounds } from '../lib/sounds'
 import { setTheme, useTheme, type Theme } from '../lib/theme'
 import { clearAiCache } from '../lib/ai'
 import { kickAi } from '../lib/aiWorker'
@@ -96,6 +97,8 @@ export default function Settings() {
       <PageHeader title="Settings" />
 
       <AppearanceSetting />
+
+      <SoundSetting />
 
       <section className="card space-y-3">
         <h2 className="font-bold">Gemini AI</h2>
@@ -198,13 +201,13 @@ export default function Settings() {
         <p className="mb-4">This <b>replaces all current data</b> on this device with the contents of <b>{pendingImport?.name}</b>. Export a backup first if you're unsure.</p>
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => setPendingImport(null)} className="btn-ghost">Cancel</button>
-          <button onClick={doImport} className="btn bg-rose-600 text-white">Replace & restore</button>
+          <button data-sound="thud" onClick={doImport} className="btn bg-rose-600 text-white">Replace & restore</button>
         </div>
       </Sheet>
       <Sheet open={wipe} onClose={() => setWipe(false)} title="Delete everything?">
         <p className="mb-3">All memories, people, facts, and settings on this device will be erased. This cannot be undone.</p>
         <input className="input mb-3" value={wipeText} onChange={(e) => setWipeText(e.target.value)} placeholder='Type "DELETE" to confirm' />
-        <button onClick={doWipe} disabled={wipeText !== 'DELETE'} className="btn w-full bg-rose-600 text-white">Delete everything</button>
+        <button data-sound="thud" onClick={doWipe} disabled={wipeText !== 'DELETE'} className="btn w-full bg-rose-600 text-white">Delete everything</button>
       </Sheet>
     </div>
   )
@@ -235,6 +238,20 @@ function AppearanceSetting() {
         })}
       </div>
       <p className="muted text-xs">System follows your phone's light or dark setting.</p>
+    </section>
+  )
+}
+
+/** Off until you turn it on; turning it on plays a sample */
+function SoundSetting() {
+  const on = useLiveQuery(() => db.settings.get('buttonSounds'))?.value === true
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-bold">Sounds</h2>
+      <label className="flex items-start gap-3">
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-orange-600" checked={on} onChange={(e) => setButtonSounds(e.target.checked)} />
+        <span className="text-sm"><b>Button sounds</b><span className="muted block text-xs">A short sound when you tap a button, different for each kind. Stays quiet while the microphone is on.</span></span>
+      </label>
     </section>
   )
 }

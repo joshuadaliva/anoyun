@@ -72,7 +72,7 @@ export function TodoRow({ x, focus }: { x: Todo; focus?: boolean }) {
     <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}
       data-focus={focus ? 'true' : undefined}
       className={`flex items-start gap-3.5 rounded-2xl bg-white p-4 dark:bg-stone-900 ${focus ? 'focus-flash' : ''}`}>
-      <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !done) }} aria-label={done ? 'Mark not done' : 'Mark done'} aria-pressed={done}
+      <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !done) }} data-sound={done ? 'off' : 'done'} aria-label={done ? 'Mark not done' : 'Mark done'} aria-pressed={done}
         className={`tap-area mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 transition ${done ? 'border-orange-200 bg-orange-100 text-orange-600 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-400' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
         {done && <Check className="h-4 w-4" strokeWidth={3} />}
       </button>

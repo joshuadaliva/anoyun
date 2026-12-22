@@ -1,3 +1,5 @@
+import { holdSounds } from './sounds'
+
 /** Live dictation with the Web Speech API (needs internet on most browsers). */
 interface SR extends EventTarget {
   lang: string
@@ -44,7 +46,9 @@ export function startDictation(opts: {
       : e.error === 'not-allowed' ? 'Microphone permission was denied.'
       : e.error === 'no-speech' ? undefined : `Dictation error: ${e.error}`
   }
-  rec.onend = () => opts.onEnd(error)
+  rec.onend = () => { release(); opts.onEnd(error) }
   rec.start()
+  // No button clicks while it listens
+  const release = holdSounds()
   return () => rec.stop()
 }

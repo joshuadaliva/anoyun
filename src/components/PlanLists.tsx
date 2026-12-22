@@ -143,7 +143,7 @@ function DoneSection({ label, open, onToggle, children }: { label: string; open:
 function DoneCard({ x, when, focus }: { x: Todo; when: string; focus?: boolean }) {
   return (
     <li data-focus={focus ? 'true' : undefined} className={`flex items-start gap-3.5 rounded-2xl bg-white p-4 dark:bg-stone-900 ${focus ? 'focus-flash' : ''}`}>
-      <button onClick={() => setTaskDone(x.t.id, false)} aria-label="Mark not done" aria-pressed
+      <button onClick={() => setTaskDone(x.t.id, false)} data-sound="off" aria-label="Mark not done" aria-pressed
         className="tap-area mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-600 text-white transition active:scale-90">
         <Check className="h-4 w-4" strokeWidth={3} />
       </button>

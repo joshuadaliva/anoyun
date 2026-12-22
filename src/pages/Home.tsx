@@ -375,7 +375,7 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
         <button onClick={() => nav('/capture', { state: { text, photos } })} className="icon-btn" aria-label="More: task, event, people" title="Make it a task or event, add people…" tabIndex={active ? 0 : -1}>
           <SlidersHorizontal className="h-5 w-5" />
         </button>
-        <motion.button onClick={save} whileTap={{ scale: 0.94 }} className="btn-primary ml-auto px-4" tabIndex={active ? 0 : -1}>
+        <motion.button data-sound="done" onClick={save} whileTap={{ scale: 0.94 }} className="btn-primary ml-auto px-4" tabIndex={active ? 0 : -1}>
           <AnimatePresence mode="wait" initial={false}>
             {done ? (
               <motion.span key="ok" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} /> Saved</motion.span>

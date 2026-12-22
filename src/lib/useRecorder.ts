@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { holdSounds } from './sounds'
 
 /** Records audio with MediaRecorder. Works fully offline. */
 export function useRecorder() {
@@ -26,6 +27,8 @@ export function useRecorder() {
       setError('The microphone only works on https:// or localhost. Typing still works.')
       return
     }
+    // No button clicks in the recording
+    const release = holdSounds()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((t) => MediaRecorder.isTypeSupported(t))
@@ -33,6 +36,7 @@ export function useRecorder() {
       chunks.current = []
       rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data)
       rec.onstop = () => {
+        release()
         stream.getTracks().forEach((t) => t.stop())
         const blob = new Blob(chunks.current, { type: rec.mimeType || 'audio/webm' })
         resolver.current?.({ blob, duration: (Date.now() - started.current) / 1000 })
@@ -56,6 +60,7 @@ export function useRecorder() {
       setRecording(true)
       timer.current = window.setInterval(() => setSeconds((Date.now() - started.current) / 1000), 250)
     } catch {
+      release()
       setError('Could not use the microphone. Check the permission.')
     }
   }

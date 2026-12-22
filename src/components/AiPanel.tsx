@@ -239,7 +239,7 @@ export function AiPanel({ m }: { m: Memory }) {
               return (
                 <li key={t.id} className="card p-3.5">
                   <div className="flex items-start gap-3">
-                    <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !t.done) }} aria-label={t.done ? 'Mark not done' : 'Mark done'} aria-pressed={!!t.done}
+                    <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !t.done) }} data-sound={t.done ? 'off' : 'done'} aria-label={t.done ? 'Mark not done' : 'Mark done'} aria-pressed={!!t.done}
                       className={`tap-area flex h-7 w-7 shrink-0 items-center justify-center rounded-md border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
                       {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
                     </button>

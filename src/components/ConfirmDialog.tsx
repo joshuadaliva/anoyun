@@ -32,7 +32,7 @@ export function ConfirmDialog() {
             <div className="mt-5 flex gap-2.5">
               <button autoFocus onClick={() => close(false)}
                 className="flex-1 rounded-2xl bg-stone-100 py-3 font-semibold text-stone-800 transition active:scale-[.97] dark:bg-stone-800 dark:text-stone-100">Cancel</button>
-              <button onClick={() => close(true)}
+              <button data-sound="thud" onClick={() => close(true)}
                 className="flex-1 rounded-2xl bg-red-600 py-3 font-bold text-white transition hover:bg-red-700 active:scale-[.97]">{ask.confirmLabel ?? 'Delete'}</button>
             </div>
           </motion.div>
