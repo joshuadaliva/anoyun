@@ -27,19 +27,22 @@ function Heading({ title, n }: { title: string; n: number }) {
 /** Tasks: things to do and check off. `compact` = inside the Timeline filter (smaller progress card). */
 export function TasksList({ compact = false }: { compact?: boolean }) {
   const data = useLiveQuery(allTasks)
-  const focus = useFocusParam()
+  // From a note: ?note= glows all its tasks, ?task= just the one you tapped
+  const noteId = useFocusParam()
+  const taskId = useFocusParam('task')
+  const isFocus = (x: Todo) => x.t.id === taskId || x.m.id === noteId
   const [showToday, setShowToday] = useState(true)
   const [showEarlier, setShowEarlier] = useState<boolean | null>(null)
-  useScrollToFocus(data, focus)
+  useScrollToFocus(data, taskId ?? noteId)
   if (!data) return null
   if (data.open === 0 && data.done.length === 0) return <EmptyTasks />
 
   const doneToday = data.done.filter((x) => isToday(x.t.done!))
   const earlier = data.done.filter((x) => !isToday(x.t.done!))
   // Opened from a note's "Task" tag: open "Done earlier" when that's where its tasks are
-  const earlierOpen = showEarlier ?? (!!focus && earlier.some((x) => x.m.id === focus))
+  const earlierOpen = showEarlier ?? earlier.some(isFocus)
   const showProgress = data.open === 0 || doneToday.length > 0
-  const row = (x: Todo) => <TaskRow key={x.t.id} t={x.t} byHand={x.m.kind === 'task'} focus={x.m.id === focus} />
+  const row = (x: Todo) => <TaskRow key={x.t.id} t={x.t} byHand={x.m.kind === 'task'} focus={isFocus(x)} />
 
   return (
     <div>

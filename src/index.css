@@ -122,3 +122,9 @@
   100% { box-shadow: 0 0 0 2px transparent; }
 }
 .focus-flash { animation: focus-flash 2.6s ease-out 0.3s both; border-radius: 0.875rem; }
+/* A row inside a card: glow only, since the card would cut a ring off at its edges */
+@keyframes focus-row {
+  0%, 60% { background-color: color-mix(in oklab, var(--color-orange-500) 18%, transparent); }
+  100% { background-color: transparent; }
+}
+.focus-row { animation: focus-row 2.6s ease-out 0.3s both; }

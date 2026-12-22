@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { motion } from 'motion/react'
-import { addDays, format, isThisYear, isToday, parseISO } from 'date-fns'
-import { Bell, CalendarDays, Check, ChevronDown, Clock, User } from 'lucide-react'
+import { addDays, format, isThisYear, parseISO } from 'date-fns'
+import { Bell, CalendarDays, Check, Clock, StickyNote, Trash2, User } from 'lucide-react'
 import { db } from '../db'
 import type { Task } from '../types'
 import { cleanDate, dayKey, splitTask, taskDetailRows } from '../lib/format'
@@ -11,6 +12,7 @@ import { patchTask, setTaskDone } from '../lib/planStore'
 import { toast } from '../store'
 import { removePlan } from './DeletePlan'
 import { DayChoice, Row, TimeChoice, pill } from './EntryParts'
+import { Icon } from './Icon'
 import { Field, Sheet } from './ui'
 
 /** One white card holding tasks as rows, with a thin line between them */
@@ -25,31 +27,25 @@ function dueText(due: string) {
   return due.includes('T') ? `${word} ${format(d, 'h:mm a')}` : word
 }
 
+const iconBtn = 'flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 active:scale-90 dark:text-stone-400 dark:hover:bg-stone-800'
+
 /**
- * A task, the same everywhere: checkbox, what to do, one quiet line (when · how much · for whom), and a bell.
- * Tap the words (or See more) for the details, Edit and Delete.
- * byHand = you made it on the New screen: it IS its note, so Edit opens the note's Edit screen.
- * onNote = shown on its own note's page: no "Open note", and one made by hand is deleted with the note (the ⋯ menu).
+ * A task on ONE line, the same everywhere: checkbox, what to do (cut with … when long), then bell, edit and delete.
+ * On its note's page (onNote): tap it to go to that task on the Tasks page.
+ * On the Tasks page: tap it, or View, for the panel with everything about it.
+ * byHand = you made it on the New screen: it IS its note, so Edit opens the note's Edit screen, and on the note's page
+ * it has no delete of its own (it goes with the note, the ⋯ menu).
  */
 export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { t: Task; byHand?: boolean; onNote?: boolean; focus?: boolean }) {
   const nav = useNavigate()
-  const [open, setOpen] = useState(false)
+  const [viewing, setViewing] = useState(false)
   // 'date' = opened from the bell of a task that has no day to remind you on
   const [editing, setEditing] = useState<'all' | 'date' | null>(null)
-  const { title, details } = splitTask(t.text)
-  const rows = taskDetailRows(details)
+  const { title } = splitTask(t.text)
   const due = cleanDate(t.due)
-  const late = !t.done && !!due && due.slice(0, 10) < dayKey()
-  const amount = rows.find((r) => r.value.startsWith('₱'))?.value.replace(/\.00$/, '')
 
-  const meta: Array<{ key: string; text: string; look?: string }> = [
-    ...(t.done ? [{ key: 'done', text: `Done ${isToday(t.done) ? format(t.done, 'h:mm a') : format(t.done, isThisYear(t.done) ? 'MMM d' : 'MMM d, yyyy')}` }]
-      : due ? [{ key: 'due', text: dueText(due), look: late ? 'font-medium text-red-700 dark:text-red-400' : '' }] : []),
-    ...(amount ? [{ key: 'amount', text: amount, look: t.done ? '' : 'font-semibold text-stone-900 dark:text-stone-100' }] : []),
-    ...(t.owner !== 'me' ? [{ key: 'who', text: `For ${t.person ?? 'someone else'}` }] : []),
-  ]
-
-  function edit(what: 'all' | 'date') {
+  function edit(what: 'all' | 'date' = 'all') {
+    setViewing(false)
     if (byHand) nav(`/memory/${t.memoryId}/edit`)
     else setEditing(what)
   }
@@ -57,57 +53,73 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
     if (!due || due.slice(0, 10) < dayKey()) return edit('date')
     downloadIcs({ title: t.text, start: parseISO(due), allDay: !due.includes('T'), alarmMinutesBefore: 30 })
   }
+  const remove = () => { setViewing(false); void removePlan('task', t.id) }
 
+  const words = `min-w-0 flex-1 truncate py-3 text-left text-[15.5px] font-medium leading-6 ${t.done ? 'text-stone-400 line-through decoration-stone-300 dark:text-stone-500 dark:decoration-stone-600' : ''}`
   return (
     <motion.li layout="position" exit={{ opacity: 0, height: 0 }} data-focus={focus ? 'true' : undefined}
-      className={`group flex gap-3.5 pl-3.5 ${focus ? 'focus-flash' : ''}`}>
+      className={`group flex gap-3 pl-3.5 ${focus ? 'focus-row' : ''}`}>
       <button onClick={() => { navigator.vibrate?.(15); setTaskDone(t.id, !t.done) }} data-sound={t.done ? 'off' : 'done'} aria-label={`${t.done ? 'Mark not done' : 'Mark done'}: ${title}`} aria-pressed={!!t.done}
-        className={`tap-area mt-3.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
+        className={`tap-area mt-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition active:scale-90 ${t.done ? 'border-orange-500 bg-orange-500 text-white' : 'border-stone-300 hover:border-orange-400 dark:border-stone-600'}`}>
         {t.done && <Check className="h-4 w-4" strokeWidth={3} />}
       </button>
       {/* The line above starts at the words, not at the card's edge */}
-      <div className="min-w-0 flex-1 border-t border-stone-200 group-first:border-t-0 dark:border-stone-800">
-        <div className="relative">
-          <button onClick={() => setOpen(!open)} aria-expanded={open} className="block w-full py-3.5 pr-3.5 text-left">
-            {/* Only the words make room for the bell: the line under them can use the full width */}
-            <span className={`block text-base font-medium leading-6 [overflow-wrap:anywhere] ${t.done ? 'text-stone-400 line-through decoration-stone-300 dark:text-stone-500 dark:decoration-stone-600' : 'pr-9'}`}>{title}</span>
-            <span className="flex items-end gap-2 text-[14.5px] leading-6 text-stone-500 dark:text-stone-400">
-              {/* No room: the next part goes to a second line whole. A price cut short would read as another price. */}
-              <span className="min-w-0 flex-1">
-                {meta.map((x, i) => <span key={x.key} className="inline-block max-w-full align-top [overflow-wrap:anywhere]"><span className={x.look}>{x.text}</span>{i < meta.length - 1 && <span className="mx-1.5">·</span>}</span>)}
-              </span>
-              {/* Shows that the row opens */}
-              <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-orange-700 dark:text-orange-400">
-                {open ? 'See less' : 'See more'} <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-              </span>
-            </span>
-          </button>
-          {!t.done && (
-            <button onClick={remind} aria-label={`Remind me: ${title}`} title="Add a reminder to your phone's calendar"
-              className="absolute right-1.5 top-1 flex h-11 w-11 items-center justify-center rounded-full text-stone-500 transition hover:bg-stone-100 active:scale-90 dark:text-stone-400 dark:hover:bg-stone-800">
-              <Bell className="h-5 w-5" strokeWidth={1.75} />
-            </button>
-          )}
+      <div className="flex min-w-0 flex-1 items-center border-t border-stone-200 pr-1.5 group-first:border-t-0 dark:border-stone-800">
+        {onNote
+          ? <Link to={`/tasks?task=${t.id}`} title={title} className={words}>{title}</Link>
+          : <button onClick={() => setViewing(true)} title={title} className={words}>{title}</button>}
+        <div className="ml-1.5 flex shrink-0 items-center">
+          {!onNote && <button onClick={() => setViewing(true)} aria-label={`View: ${title}`} className="h-11 rounded-lg px-1.5 text-[13px] font-bold text-orange-700 active:scale-95 dark:text-orange-400">View</button>}
+          {!t.done && <button onClick={remind} aria-label={`Remind me: ${title}`} title="Add a reminder to your phone's calendar" className={iconBtn}><Bell className="h-[18px] w-[18px]" strokeWidth={1.75} /></button>}
+          <button onClick={() => edit()} aria-label={`Edit: ${title}`} title="Edit" className={iconBtn}><Icon name="edit" className="h-[17px] w-[17px]" /></button>
+          {!(onNote && byHand) && <button onClick={remove} aria-label={`Delete: ${title}`} title="Delete" className={`${iconBtn} hover:text-red-600 dark:hover:text-red-400`}><Trash2 className="h-[17px] w-[17px]" strokeWidth={1.75} /></button>}
         </div>
-        {open && (
-          <div className="-mt-1.5 pb-2 pr-3.5">
-            {rows.length > 0 && (
-              <dl className="mb-1.5 grid grid-cols-[auto_1fr] gap-x-4 text-[14.5px] leading-6">
-                {rows.map((r, i) => r.label
-                  ? <div key={i} className="contents"><dt className="text-stone-500 dark:text-stone-400">{r.label}</dt><dd className="[overflow-wrap:anywhere]">{r.value}</dd></div>
-                  : <dd key={i} className="col-span-2 text-stone-600 dark:text-stone-300">{r.value}</dd>)}
-              </dl>
-            )}
-            <div className="-ml-2 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold">
-              <button onClick={() => edit('all')} className="rounded-lg px-2 py-2.5 active:scale-95">Edit</button>
-              {!onNote && <Link to={`/memory/${t.memoryId}`} className="rounded-lg px-2 py-2.5 active:scale-95">Open note</Link>}
-              {!(onNote && byHand) && <button onClick={() => removePlan('task', t.id)} className="rounded-lg px-2 py-2.5 text-red-700 active:scale-95 dark:text-red-400">Delete</button>}
-            </div>
-          </div>
-        )}
       </div>
+      <Sheet open={viewing} onClose={() => setViewing(false)} title="Task">
+        {viewing && <TaskInfo t={t} onRemind={() => { setViewing(false); remind() }} onEdit={() => edit()} onDelete={remove} onClose={() => setViewing(false)} />}
+      </Sheet>
       <EditTaskSheet t={t} mode={editing} onClose={() => setEditing(null)} />
     </motion.li>
+  )
+}
+
+/** Everything about one task, in the bottom panel */
+function TaskInfo({ t, onRemind, onEdit, onDelete, onClose }: { t: Task; onRemind: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
+  const note = useLiveQuery(() => db.memories.get(t.memoryId), [t.memoryId])
+  const { title, details } = splitTask(t.text)
+  const due = cleanDate(t.due)
+  const late = !t.done && !!due && due.slice(0, 10) < dayKey()
+  const full = (at: number) => format(at, isThisYear(at) ? 'EEE, MMM d · h:mm a' : 'MMM d, yyyy · h:mm a')
+  const rows: Array<{ label: string; value: string; look?: string }> = [
+    { label: 'When', value: due ? `${dueText(due)}${late ? ' · Overdue' : ''}` : 'No date', look: late ? 'text-red-700 dark:text-red-400' : '' },
+    ...(t.done ? [{ label: 'Done', value: full(t.done) }] : []),
+    { label: 'For', value: t.owner === 'me' ? 'Me' : t.person ?? 'Someone else' },
+    ...taskDetailRows(details).map((r) => ({ label: r.label || 'Detail', value: r.value })),
+    ...(note ? [{ label: 'From note', value: note.ai?.title || (note.text || note.transcript || 'Untitled note').slice(0, 80) }] : []),
+    { label: 'Added', value: full(t.createdAt) },
+  ]
+  const action = 'btn-ghost justify-center gap-1.5 whitespace-nowrap py-3 text-sm'
+  return (
+    <>
+      <p className={`text-xl font-bold leading-snug [overflow-wrap:anywhere] ${t.done ? 'text-stone-500 line-through decoration-stone-400' : ''}`}>{title}</p>
+      <dl className="mt-4 divide-y divide-stone-100 rounded-2xl border border-stone-200 px-4 text-[15px] dark:divide-stone-800 dark:border-stone-800">
+        {rows.map((r, i) => (
+          <div key={i} className="flex gap-4 py-3">
+            <dt className="w-24 shrink-0 text-stone-500 dark:text-stone-400">{r.label}</dt>
+            <dd className={`min-w-0 flex-1 font-medium [overflow-wrap:anywhere] ${r.look ?? ''}`}>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <button onClick={() => { onClose(); setTaskDone(t.id, !t.done) }} data-sound={t.done ? 'off' : 'done'} className="btn-primary mt-4 w-full py-3.5 text-base">
+        {t.done ? 'Mark not done' : <><Check className="h-5 w-5" strokeWidth={2.5} /> Mark done</>}
+      </button>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {!t.done && <button onClick={onRemind} className={action}><Bell className="h-4 w-4" /> Remind me</button>}
+        <button onClick={onEdit} className={action}><Icon name="edit" className="h-4 w-4" /> Edit</button>
+        <Link to={`/memory/${t.memoryId}`} className={action}><StickyNote className="h-4 w-4" /> Open note</Link>
+        <button onClick={onDelete} className={`${action} text-red-600 dark:text-red-400`}><Trash2 className="h-4 w-4" /> Delete</button>
+      </div>
+    </>
   )
 }
 
