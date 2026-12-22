@@ -5,16 +5,15 @@
  * 3. extract people, tasks, dates, tags
  * 4. keep the semantic search index up to date
  */
-import { dismissed, isDismissed, leftToSuggest } from './photoSuggest'
-import { plansOf, saveFound } from './planStore'
-import { sameBlobs, sameWords } from './noteEdit'
+import { knownItems, saveFound } from './planStore'
+import { alreadyRead, sameBlobs, sameWords, wordsKey } from './noteEdit'
 import { liveQuery } from 'dexie'
 import { db } from '../db'
-import type { Memory } from '../types'
+import type { Extraction, Memory } from '../types'
 import { AiError, getKey, getPrefs } from './ai'
 import { extract, readPhoto, transcribe } from './aiTasks'
 import { syncIndex } from './rag'
-import { autoFile } from './autoFile'
+import { autoFile, isFresh } from './autoFile'
 import { toast, useApp } from '../store'
 
 const MAX_TRIES = 3
@@ -83,54 +82,101 @@ export async function doPhotos(m: Memory) {
   }
 }
 
+/** A lock older than this belongs to a window the phone put to sleep: don't wait for it any longer */
+const LOCK_WAIT = 90_000
+const MAX_TAGS = 4
+
+/**
+ * Read a note and save what's in it. One at a time per note, also across two open windows:
+ * whoever comes second waits, then skips if the note was just read.
+ */
 export async function doExtract(id: string) {
-  let m = await db.memories.get(id)
-  if (!m) return
+  const asked = Date.now()
+  const job = async () => {
+    const m = await db.memories.get(id)
+    if (m && !(m.aiStatus === 'done' && (m.ai?.at ?? 0) >= asked)) await extractNote(m)
+  }
+  if (!navigator.locks) return job()
+  let started = false
+  try {
+    await navigator.locks.request(`read-note:${id}`, { signal: AbortSignal.timeout(LOCK_WAIT) }, () => { started = true; return job() })
+  } catch (e) {
+    if (started) throw e
+    await job()
+  }
+}
+
+async function extractNote(m: Memory) {
+  const id = m.id
   if (!(m.text || m.transcript || m.photoText)) return void db.memories.update(id, { aiStatus: 'done' })
   try {
-    const found = await extract(m)
+    // Read before, and the words are still the same: nothing is added or removed on its own
+    const changed = !alreadyRead(m)
+    const found = await extract(m, m.kind ? [] : await knownItems(m))
     const now = await db.memories.get(id)
     if (!now) return // deleted while the AI was reading it: save nothing from it
     // You changed the words meanwhile: this answer is about the old ones, so the note is read again
     if (!sameWords(m, now)) return void db.memories.update(id, { aiStatus: 'pending' })
     m = now // other changes you made meanwhile (tags, people, title) are the ones to build on
-    const ai = found.ai
-    ai.handled = m.ai?.handled ?? []
-    ai.auto = m.ai?.auto
-    ai.linked = m.ai?.linked
-    // A title you wrote on the Edit screen stays
-    if (m.ai?.titleMine) { ai.title = m.ai.title; ai.titleMine = true }
-    // Tasks / events go to their own tables. Rows that are yours (checked, moved, answered, added) are never changed.
-    // Photos-only notes put photo finds straight in: still honor an × given before on a suggestion.
+    const was = m.ai
+    const ai: Extraction = { ...found.ai, handled: was?.handled ?? [], auto: was?.auto, linked: was?.linked, readOf: wordsKey(m) }
+    // A title you wrote on the Edit screen stays, and a missing one never erases it
+    if (was?.titleMine) { ai.title = was.title; ai.titleMine = true }
+    else ai.title ??= was?.title
+    // What was already filed keeps its words (the note shows them next to a link to the entry)
+    const keep = !changed
+    if (keep && !ai.people.length) ai.people = was?.people ?? []
+    if (was?.auto?.placementId || was?.linked?.placementId || (keep && !ai.placement)) ai.placement = was?.placement ?? ai.placement
+    if (was?.linked?.debtId || (keep && !ai.debt)) ai.debt = was?.debt ?? ai.debt
+    if (was?.auto?.checkLogIds?.length || (keep && !ai.checks?.length)) ai.checks = was?.checks ?? ai.checks
+    if (was?.auto?.parkingId || (keep && !ai.parking)) ai.parking = was?.parking ?? ai.parking
+
+    // Tasks / events: the rules are in planStore.ts
     // A task / event made by hand on the New screen already IS the item: nothing more from it (no duplicates)
     if (m.kind) {
       ai.photoTasks = []
       ai.photoDates = []
     } else {
       const photoOnly = !(m.text?.trim() || m.transcript?.trim())
-      const tNo = photoOnly ? dismissed(ai.handled, 'task') : [], eNo = photoOnly ? dismissed(ai.handled, 'event') : []
-      await saveFound(m.id, {
-        tasks: found.tasks.filter((t) => !isDismissed(tNo, t.text)),
-        dates: found.dates.filter((d) => !isDismissed(eNo, d.what)),
-      })
-      // Photo suggestions: not the dismissed ones, not ones already saved
-      const { tasks, events } = await plansOf(m.id)
-      Object.assign(ai, leftToSuggest(ai, tasks, events))
+      const { photoTasks, photoDates, dropped } = await saveFound(id, found, { changed, photoOnly })
+      Object.assign(ai, { photoTasks, photoDates })
+      if (dropped) toast(`Removed, no longer in the note: ${dropped.texts.join(' · ')}`, { label: 'Undo', run: dropped.undo }, 8000)
     }
-    // Auto-apply the safe parts: link people that already exist, add tags
-    const people = await db.people.toArray()
+    // People that already exist are linked and tags added on the first read or after an edit, never the ones you removed.
     const peopleIds = new Set(m.peopleIds)
-    for (const n of ai.people) {
-      const lower = n.toLowerCase()
-      const match = people.filter((p) => p.name.toLowerCase() === lower)
-      const first = people.filter((p) => p.name.toLowerCase().split(/\s+/)[0] === lower.split(/\s+/)[0])
-      const hit = match.length === 1 ? match[0] : first.length === 1 ? first[0] : null
-      if (hit) peopleIds.add(hit.id)
+    let tags = m.tags
+    if (changed) {
+      const people = await db.people.toArray()
+      for (const n of ai.people) {
+        const lower = n.toLowerCase()
+        const match = people.filter((p) => p.name.toLowerCase() === lower)
+        const first = people.filter((p) => p.name.toLowerCase().split(/\s+/)[0] === lower.split(/\s+/)[0])
+        const hit = match.length === 1 ? match[0] : first.length === 1 ? first[0] : null
+        if (hit && !m.removedPeople?.includes(hit.id)) peopleIds.add(hit.id)
+      }
     }
-    // File places, checks, and parking straight into their tools (each note once, with Undo)
-    if (!m.kind && (await getPrefs()).autoFile) ai.auto = await autoFile(m, ai)
-    const tags = [...new Set([...m.tags, ...ai.tags])]
-    await db.memories.update(id, { ai, aiStatus: 'done', aiTries: 0, peopleIds: [...peopleIds], tags })
+    if (changed || !was?.tags.length) {
+      const has = new Set([...m.tags, ...(m.removedTags ?? [])].map((t) => t.toLowerCase()))
+      tags = [...m.tags, ...ai.tags.filter((t) => !has.has(t)).slice(0, Math.max(0, MAX_TAGS - m.tags.length))]
+    } else if (!ai.tags.length) ai.tags = was.tags
+    // File places, checks, and parking straight into their tools (each note once, with Undo).
+    // Read again without a change: offered on the note instead (a place already shows there as a suggestion)
+    if (!m.kind && (await getPrefs()).autoFile) {
+      if (changed) ai.auto = await autoFile(m, ai)
+      else if (!ai.auto?.undone) {
+        ai.offer = [
+          ...(ai.checks?.length && !ai.auto?.checkLogIds ? ['checks' as const] : []),
+          ...(ai.parking && !ai.auto?.parkingId && isFresh(m) ? ['parking' as const] : []),
+        ]
+      }
+    }
+    await db.transaction('rw', db.memories, async () => {
+      // An x or Save you tapped while this was running still counts
+      const last = (await db.memories.get(id))?.ai
+      ai.handled = [...new Set([...ai.handled, ...(last?.handled ?? [])])]
+      if (last?.linked) ai.linked = last.linked
+      await db.memories.update(id, { ai, aiStatus: 'done', aiTries: 0, peopleIds: [...peopleIds], tags })
+    })
   } catch (e) {
     await failed(m, e, {})
   }

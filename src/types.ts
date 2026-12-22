@@ -37,7 +37,15 @@ export interface Memory {
   aiStatus?: 'pending' | 'done' | 'error'
   aiTries?: number
   ai?: Extraction
+  /** What you took off this note. The AI never puts it back. */
+  removedTags?: string[]
+  /** Person ids */
+  removedPeople?: string[]
+  removedPlans?: RemovedPlan[]
 }
+
+/** A task / event you deleted from a note */
+export interface RemovedPlan { id: string; kind: 'task' | 'event'; text: string; date?: string }
 
 /** A task as the AI found it in a note (saved for real as a Task row) */
 export interface ExtractedTask {
@@ -50,9 +58,11 @@ export interface ExtractedTask {
   done?: number
   /** Old notes only (before v5): the due date before "Tomorrow" moved it */
   movedFrom?: string
+  /** Suggestions only: found when the note was read again, not in its photos */
+  again?: boolean
 }
 
-export interface FoundDate { date: string; what: string }
+export interface FoundDate { date: string; what: string; again?: boolean }
 
 /** A task, in its own table. It points back to the note it came from. */
 export interface Task {
@@ -107,11 +117,18 @@ export interface Extraction {
   auto?: { placementId?: string; checkLogIds?: string[]; parkingId?: string; /** user tapped Undo */ undone?: boolean }
   /** What the user saved from this note's suggestions (Save on "Where is it" / "Debt"), so the timeline shows it once */
   linked?: { placementId?: string; debtId?: string }
-  /** Tasks / events found ONLY in the note's photos: suggestions until the user taps Add (then they become Task / CalEvent rows) */
+  /**
+   * Suggestions until the user taps Add (then they become Task / CalEvent rows): found ONLY in the note's photos,
+   * or new when a note that didn't change was read again (`again`).
+   */
   photoTasks?: ExtractedTask[]
   photoDates?: FoundDate[]
+  /** Tool entries found when an unchanged note was read again: you tap Save, they are not filed on their own */
+  offer?: Array<'checks' | 'parking'>
   /** suggestion keys the user already applied or dismissed */
   handled: string[]
+  /** Which words this answer is about (noteEdit.ts wordsKey): the same = the note didn't change since */
+  readOf?: string
   at: number
 }
 

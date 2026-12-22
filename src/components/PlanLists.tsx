@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, motion } from 'motion/react'
 import { format, isThisYear, isToday, parseISO } from 'date-fns'
-import { Ban, BellPlus, CalendarClock, Check, ChevronDown, ChevronRight, Mic, RotateCcw, StickyNote, UserCheck, UserX, type LucideIcon } from 'lucide-react'
+import { Ban, BellPlus, CalendarClock, Check, ChevronDown, ChevronRight, Mic, RotateCcw, StickyNote, Trash2, UserCheck, UserX, type LucideIcon } from 'lucide-react'
 import { allEvents, allTasks } from '../lib/plans'
 import type { Upcoming } from '../lib/upcoming'
 import { eventCheckKey } from '../lib/planKeys'
@@ -14,6 +14,7 @@ import { toast } from '../store'
 import { Sheet } from './ui'
 import type { CheckinOutcome } from '../types'
 import { downloadIcs } from '../lib/ics'
+import { DeletePlanButton, removePlan } from './DeletePlan'
 import { TodoRow } from './TodoList'
 import { EmptyEvents, EmptyTasks } from './EmptyPreview'
 import type { Todo } from '../lib/todos'
@@ -150,6 +151,7 @@ function DoneCard({ x, when, focus }: { x: Todo; when: string; focus?: boolean }
         <p className="line-clamp-2 text-[15px] leading-snug text-stone-500 line-through decoration-stone-400 dark:text-stone-400">{splitTask(x.t.text).title}</p>
         <p className="mt-0.5 text-sm text-stone-500">{when}{x.t.owner === 'other' && ` · ${x.t.person ?? 'Someone'}`}</p>
       </Link>
+      <DeletePlanButton kind="task" id={x.t.id} what={splitTask(x.t.text).title} />
     </li>
   )
 }
@@ -329,6 +331,7 @@ function EventSheet({ u, onClose }: { u: Upcoming | null; onClose: () => void })
         <Link to={`/memory/${x.m.id}`} onClick={close} className="btn-ghost flex-1 justify-center gap-1.5 text-sm"><StickyNote className="h-4 w-4" /> Open note</Link>
         {x.status && <button onClick={clear} className="btn-ghost flex-1 justify-center gap-1.5 text-sm"><RotateCcw className="h-4 w-4" /> Clear answer</button>}
         {(!x.status || (x.status === 'moved' && !noDate)) && x.date.slice(0, 10) >= dayKey() && <RemindBtn u={x} wide />}
+        <button onClick={() => { close(); removePlan('event', x.id) }} className="btn-ghost flex-1 justify-center gap-1.5 text-sm text-red-600 dark:text-red-400"><Trash2 className="h-4 w-4" /> Delete event</button>
       </div>
     </Sheet>
   )

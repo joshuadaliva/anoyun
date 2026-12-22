@@ -8,6 +8,7 @@ import { allTodos, type Todo } from '../lib/todos'
 import { setTaskDone } from '../lib/planStore'
 import { same } from '../lib/plans'
 import { dayKey, splitTask, taskDetailRows } from '../lib/format'
+import { DeletePlanButton } from './DeletePlan'
 import { Empty } from './ui'
 
 /** All promises and to-dos the AI found in your notes, in one checklist. */
@@ -96,6 +97,7 @@ export function TodoRow({ x, focus }: { x: Todo; focus?: boolean }) {
           </p>
         )}
       </Link>
+      <DeletePlanButton kind="task" id={t.id} what={title} />
     </motion.li>
   )
 }

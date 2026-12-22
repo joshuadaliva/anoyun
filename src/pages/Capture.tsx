@@ -11,7 +11,7 @@ import { useRecorder } from '../lib/useRecorder'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { compressImage } from '../lib/image'
 import { kickAi } from '../lib/aiWorker'
-import { mergeEdit } from '../lib/noteEdit'
+import { mergeEdit, takenOut } from '../lib/noteEdit'
 import { DictateButton } from '../components/DictateButton'
 import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
 import { AudioPlayer } from '../components/AudioPlayer'
@@ -180,6 +180,8 @@ export default function Capture() {
     }
 
     const when = day ? (time ? `${day}T${time}` : day) : undefined
+    const newTags = [...new Set([...tags, ...splitTags(tagDraft)])]
+    const newPeople = kind === 'task' ? original.peopleIds : peopleIds
     const memory: Memory = {
       ...original,
       updatedAt: now,
@@ -196,8 +198,11 @@ export default function Capture() {
       aiStatus: changed ? 'pending' : original.aiStatus,
       aiTries: changed ? 0 : original.aiTries,
       ai,
-      tags: [...new Set([...tags, ...splitTags(tagDraft)])],
-      peopleIds: kind === 'task' ? original.peopleIds : peopleIds,
+      tags: newTags,
+      peopleIds: newPeople,
+      // What you take off stays off when the AI reads the note again
+      removedTags: takenOut(original.removedTags, original.tags, newTags),
+      removedPeople: takenOut(original.removedPeople, original.peopleIds, newPeople),
       place: kind === 'event' ? place.trim() || undefined : original.place,
       important: kind === 'note' ? important : original.important,
     }

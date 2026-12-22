@@ -11,6 +11,8 @@ import { downloadIcs } from '../lib/ics'
 import { toast, useApp } from '../store'
 import { plansOf, setTaskDone } from '../lib/planStore'
 import { answerPhotoSuggestion, photoSuggestionCount } from '../lib/photoSuggest'
+import { fileOffer } from '../lib/autoFile'
+import { DeletePlanButton } from './DeletePlan'
 import { BellPlus, CalendarDays, Car, Check, CircleCheck, Images, ListTodo, PackageSearch, RefreshCw, UserPlus, X, HandCoins, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -30,7 +32,9 @@ export function AiPanel({ m }: { m: Memory }) {
   const checkTypes = useLiveQuery(() => db.checkTypes.toArray()) ?? []
   const handled = new Set(ai?.handled ?? [])
   const linkedNames = new Set(people.filter((p) => m.peopleIds.includes(p.id)).map((p) => p.name.toLowerCase()))
-  const newPeople = (ai?.people ?? []).filter((n) => !linkedNames.has(n.toLowerCase()) && ![...linkedNames].some((l) => l.split(' ')[0] === n.toLowerCase().split(' ')[0]) && !handled.has(`person:${n}`))
+  // People you took off this note or dismissed: not suggested again, also under a longer or shorter name
+  const noPeople = [...people.filter((p) => m.removedPeople?.includes(p.id)).map((p) => p.name), ...(ai?.handled ?? []).flatMap((k) => (k.startsWith('person:') ? k.slice(7) : []))]
+  const newPeople = (ai?.people ?? []).filter((n) => !noPeople.some((x) => sameName(x, n)) && !linkedNames.has(n.toLowerCase()) && ![...linkedNames].some((l) => l.split(' ')[0] === n.toLowerCase().split(' ')[0]))
 
   async function markHandled(key: string) {
     const cur = await db.memories.get(m.id)
@@ -110,6 +114,13 @@ export function AiPanel({ m }: { m: Memory }) {
         ? <><b>{ai.debt.person}</b> owes you {ai.debt.amount ? peso(ai.debt.amount) : ai.debt.item}</>
         : <>You owe <b>{ai.debt.person}</b> {ai.debt.amount ? peso(ai.debt.amount) : ai.debt.item}</>,
       detail: 'Save to Debts & loans', run: saveDebt,
+    }] : []),
+    ...(ai?.offer?.includes('checks') && !handled.has('checks') ? [{
+      key: 'checks', icon: CircleCheck, title: <b>{checkTypes.filter((c) => ai.checks?.includes(c.id)).map((c) => c.label).join(', ')}</b>,
+      detail: 'Save to Did I do it', run: () => { fileOffer(m.id, 'checks') },
+    }] : []),
+    ...(ai?.offer?.includes('parking') && ai.parking && !handled.has('parking') ? [{
+      key: 'parking', icon: Car, title: <>Parked at <b>{ai.parking.spot}</b></>, detail: 'Save to Parking', run: () => { fileOffer(m.id, 'parking') },
     }] : []),
   ]
 
@@ -193,8 +204,13 @@ export function AiPanel({ m }: { m: Memory }) {
 
       {ai && photoSuggestionCount(ai) > 0 && (
         <div id="photo-suggestions" className="scroll-mt-20">
-          <h3 className="section-title !m-0 flex items-center gap-1.5"><Images className="h-3.5 w-3.5" /> Suggested from photos</h3>
-          <p className="mb-2 mt-1 text-xs text-stone-500 dark:text-stone-400">Found only in the photos, not in what you wrote or said. Add the ones you want.</p>
+          {[...(ai.photoTasks ?? []), ...(ai.photoDates ?? [])].some((x) => x.again) ? <>
+            <h3 className="section-title !m-0 flex items-center gap-1.5"><RefreshCw className="h-3.5 w-3.5" /> Found this time</h3>
+            <p className="mb-2 mt-1 text-xs text-stone-500 dark:text-stone-400">Not added on its own, in case you already have it. Add the ones you want.</p>
+          </> : <>
+            <h3 className="section-title !m-0 flex items-center gap-1.5"><Images className="h-3.5 w-3.5" /> Suggested from photos</h3>
+            <p className="mb-2 mt-1 text-xs text-stone-500 dark:text-stone-400">Found only in the photos, not in what you wrote or said. Add the ones you want.</p>
+          </>}
           <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-orange-200 bg-white dark:divide-stone-800 dark:border-orange-500/25 dark:bg-stone-900">
             {(ai.photoTasks ?? []).map((t, i) => (
               <PhotoSuggestion key={`t${i}:${t.text}`} icon={ListTodo} text={t.text} detail={['Task', t.due && fmtDue(t.due), t.owner === 'other' && (t.person ?? 'Someone')].filter(Boolean).join(' · ')}
@@ -247,6 +263,8 @@ export function AiPanel({ m }: { m: Memory }) {
                         <BellPlus className="h-4 w-4" /> Remind
                       </button>
                     )}
+                    {/* Made by hand: it goes with the note (the ⋯ menu) */}
+                    {!m.kind && <DeletePlanButton kind="task" id={t.id} what={title} />}
                   </div>
                   {rows.length > 0 && (
                     <dl className={`ml-9 mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-stone-100 pt-2.5 text-[13px] dark:border-stone-800 ${t.done ? 'opacity-60' : ''}`}>
@@ -270,8 +288,8 @@ export function AiPanel({ m }: { m: Memory }) {
               const dt = parseISO(d.date)
               const past = d.date.slice(0, 10) < dayKey()
               return (
-                <li key={d.id}>
-                  <Link to={`/events?note=${m.id}`} className="card flex items-center gap-3 p-3 transition active:scale-[.99]">
+                <li key={d.id} className="card flex items-center gap-1 p-0 pr-3">
+                  <Link to={`/events?note=${m.id}`} className="flex min-w-0 flex-1 items-center gap-3 p-3 transition active:scale-[.99]">
                     <div className="w-12 shrink-0 text-center leading-tight">
                       <p className={`text-[11px] font-bold uppercase ${past ? 'text-stone-400' : 'text-orange-600 dark:text-orange-400'}`}>{format(dt, 'EEE')}</p>
                       <p className={`font-display text-xl font-bold ${past ? 'text-stone-400' : ''}`}>{format(dt, 'd')}</p>
@@ -281,6 +299,7 @@ export function AiPanel({ m }: { m: Memory }) {
                       <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{format(dt, isThisYear(dt) ? 'MMM d' : 'MMM d, yyyy')}{d.date.includes('T') && ` · ${format(dt, 'h:mm a')}`}</p>
                     </div>
                   </Link>
+                  {!m.kind && <DeletePlanButton kind="event" id={d.id} what={d.what} />}
                 </li>
               )
             })}
@@ -290,6 +309,12 @@ export function AiPanel({ m }: { m: Memory }) {
 
     </section>
   )
+}
+
+/** "Shiela" / "SHIELA DALIVA": every word of the shorter name is in the longer one */
+function sameName(a: string, b: string) {
+  const [x, y] = [a, b].map((s) => s.toLowerCase().split(/\s+/).filter(Boolean)).sort((p, q) => p.length - q.length)
+  return x.length > 0 && x.every((w) => y.includes(w))
 }
 
 function PhotoSuggestion({ icon: Icon, text, detail, onAdd, onDismiss }: { icon: LucideIcon; text: string; detail: string; onAdd: () => void; onDismiss: () => void }) {

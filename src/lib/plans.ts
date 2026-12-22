@@ -8,7 +8,7 @@
 import { addDays, differenceInCalendarDays, format, isThisYear, parseISO } from 'date-fns'
 import { allTodos, type Todo } from './todos'
 import { allUpcoming, eventExtras, type Upcoming } from './upcoming'
-import { dayKey } from './format'
+import { dayKey, splitTask } from './format'
 
 const words = (s: string) => new Set(s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 2))
 
@@ -67,6 +67,20 @@ export function sameWithDetail(a: string, b: string) {
   if (!keyWords(a).length || !keyWords(b).length) return false
   const [x, y] = [missing(a, b), missing(b, a)]
   return Math.min(x, y) === 0 && Math.max(x, y) <= 1
+}
+
+/**
+ * sameItem, but details in parentheses may be missing: "Pay electricity bill" / "Pay electricity bill (Amount: 396.00, …)".
+ * Two different details are two things: "Pay the bill (Meralco)" / "Pay the bill (Maynilad)".
+ */
+export function sameTitle(a: string, b: string) {
+  if (sameItem(a, b)) return true
+  const [x, y] = [splitTask(a), splitTask(b)]
+  if (!sameItem(x.title, y.title)) return false
+  if (!x.details.length || !y.details.length) return true
+  const [A, B] = [keyWords(x.details.join(' ')), keyWords(y.details.join(' '))]
+  if (!A.length || !B.length) return true
+  return A.filter((w) => B.some((v) => wordLike(w, v))).length / Math.min(A.length, B.length) >= 0.5
 }
 
 /** Is this task the event itself? Only if it says nothing more than the event: "Bumili ng regalo para sa birthday ni Ana" is not "Birthday ni Ana". */

@@ -13,7 +13,17 @@ import { placeItem } from './places'
 import { toast } from '../store'
 
 const FRESH = 12 * 60 * 60_000 // parking from a note older than this is history, not "where my car is now"
+export const isFresh = (m: Memory) => Date.now() - m.createdAt < FRESH
 const SAME_CHECK_WINDOW = 30 * 60_000 // a check already logged this close in time counts as the same one
+
+/** You tapped Save on one the AI offered (ai.offer): file just that one */
+export async function fileOffer(id: string, key: 'checks' | 'parking') {
+  const m = await db.memories.get(id)
+  if (!m?.ai?.offer?.includes(key)) return
+  const auto = await autoFile(m, { ...m.ai, placement: undefined, checks: key === 'checks' ? m.ai.checks : [], parking: key === 'parking' ? m.ai.parking : undefined })
+  const now = (await db.memories.get(id))?.ai
+  if (now) await db.memories.update(id, { ai: { ...now, auto, offer: now.offer?.filter((k) => k !== key) } })
+}
 
 export async function autoFile(m: Memory, ai: Extraction): Promise<Extraction['auto']> {
   const auto = { ...(ai.auto ?? {}) }
@@ -52,7 +62,7 @@ export async function autoFile(m: Memory, ai: Extraction): Promise<Extraction['a
   }
 
   // Parking
-  if (ai.parking && !auto.parkingId && Date.now() - m.createdAt < FRESH) {
+  if (ai.parking && !auto.parkingId && isFresh(m)) {
     const id = uid()
     const spot = ai.parking.spot
     // One car, one spot: the newest parking is where it is now

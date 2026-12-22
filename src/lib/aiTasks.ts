@@ -5,6 +5,7 @@ import { AiError, generateJson, inlinePart } from './ai'
 import { toWav } from './wav'
 import { cleanDate } from './format'
 import { sameItem } from './plans'
+import type { KnownItem } from './planStore'
 
 const today = () => format(new Date(), "EEEE, MMMM d, yyyy 'at' h:mm a")
 
@@ -119,24 +120,34 @@ function readDebt(x: Record<string, unknown>): Extraction['debt'] {
   return { person, direction: x.direction, amount, item, purpose: str(x.purpose) || undefined }
 }
 
-/** What the AI found in a note: `ai` is stored on the note; `tasks` / `dates` go to their own tables (lib/planStore.ts saveFound) */
-export interface Found { ai: Extraction; tasks: ExtractedTask[]; dates: FoundDate[] }
+/**
+ * One found task / event. auto = from your own words (or a photos-only note), so it may be saved without asking.
+ * ref = the saved item the AI says it is (KnownItem.ref); none = the AI calls it new.
+ */
+interface FoundPart { auto: boolean; ref?: string }
+export type FoundTask = FoundPart & { t: ExtractedTask }
+export type FoundEvent = FoundPart & { d: FoundDate }
 
-export async function extract(m: Memory): Promise<Found> {
-  const known = (await db.people.toArray()).map((p) => p.name)
+/** What the AI found in a note: `ai` is stored on the note; `tasks` / `dates` are matched and saved by lib/planStore.ts saveFound */
+export interface Found { ai: Extraction; tasks: FoundTask[]; dates: FoundEvent[] }
+
+/** known = what this note already has, or had and you removed (planStore.ts knownItems) */
+export async function extract(m: Memory, known: KnownItem[] = []): Promise<Found> {
+  const names = (await db.people.toArray()).map((p) => p.name)
   const checkTypes = await db.checkTypes.orderBy('order').toArray()
   // Routine checks are matched only against the user's own buttons (never invented)
+  const base = known.length ? withSameAs(known) : EXTRACT_SCHEMA
   const schema = checkTypes.length ? {
-    ...EXTRACT_SCHEMA,
+    ...base,
     properties: {
-      ...EXTRACT_SCHEMA.properties,
+      ...base.properties,
       checks: {
         type: 'array',
         description: 'ids of routine checks the note says the writer ALREADY DID (past or just now, e.g. "uminom na ako ng gamot", "naka-lock na ang pinto"). Not plans, not questions, not someone else.',
         items: { type: 'string', enum: checkTypes.map((c) => c.id) },
       },
     },
-  } : EXTRACT_SCHEMA
+  } : base
   // Tasks / events are automatic when they come from your own words (typed text + voice), or when the note is photos only.
   // The photo text is shown too, so "bayaran ko 'to" + a photo of the bill becomes one task with the bill's
   // due date. Each item must quote the words it came from, and the quote is checked against your words
@@ -151,7 +162,7 @@ export async function extract(m: Memory): Promise<Found> {
     system: 'You organize personal notes for a forgetful person. Notes may be in Filipino, English, or Taglish. Only extract what is actually stated. Never invent.',
     parts: [{
       text: `Today is ${today()}. This note was written on ${format(new Date(m.date + 'T12:00'), 'EEEE, MMMM d, yyyy')}; resolve relative dates against that day.
-Known people: ${known.join(', ') || '(none yet)'}
+Known people: ${names.join(', ') || '(none yet)'}
 Routine checks (id = label): ${checkTypes.map((c) => `${c.id} = ${c.label}`).join('; ') || '(none)'}
 
 Rules for this note:
@@ -163,23 +174,26 @@ Rules for this note:
 - From TEXT FROM PHOTOS, only take things MEANT FOR THE WRITER: their bills and payment due dates, their assignments, homework and deadlines, their appointments, invitations addressed to them, their tickets, bookings and schedules. Each photo can be about something different; judge each one on its own.
 - Never take dates that are only mentioned in articles, news, social media posts, ads, announcements for the public, or other general reading (e.g. "the concert is on Jan 5" in an article). That text is kept for search; it is not a task or event.
 - title, placement, parking, debt and checks come from the writer's words (title may use the photos only when there are no words).
-
-${body}`,
+${known.length ? `- This note was read before. ALREADY SAVED below lists what is saved from it, and what the writer removed. For EVERY task and date you list, set same_as to the id of the item it is, even if you would word it differently, in another language, with fewer details, or call it an event instead of a task (or the other way around). Items marked "removed" count too. Use "new" only for something really not on the list. A different bill, or the same bill for another due date, is "new".
+- Keep listing the saved items the note still mentions, with their dates and details.
+` : ''}${m.tags.length ? `- Tags already on this note: ${m.tags.join(', ')}. Use these again; give a new tag only for a topic they don't cover.\n` : ''}${m.removedTags?.length ? `- Never use these tags: ${m.removedTags.join(', ')}.\n` : ''}
+${known.length ? `ALREADY SAVED (id | kind | text | day | state):\n${known.map((k) => `${k.id} | ${k.kind} | ${k.text} | ${k.day ?? 'no date'} | ${k.state}`).join('\n')}\n\n` : ''}${body}`,
     }],
     schema,
   })
 
   const checkIds = new Set(checkTypes.map((c) => c.id))
   const said = fromWords(own)
+  const refs = new Map(known.map((k) => [k.id, k.ref]))
   // Nothing in the answer is taken for granted: an item with a part missing or a date that doesn't exist never costs you the rest
   const foundTasks = objects(r.tasks).flatMap((x) => {
     const t: ExtractedTask = { text: str(x.text), owner: x.owner === 'other' ? 'other' : 'me', person: str(x.person) || undefined, due: cleanDate(x.due) }
-    return t.text ? [{ t, mine: said(str(x.quote)) }] : []
+    return t.text ? [{ t, mine: said(str(x.quote)), ref: refs.get(str(x.same_as)) }] : []
   })
   // An event needs a real day
   const foundDates = objects(r.dates).flatMap((x) => {
     const [what, date] = [str(x.what), cleanDate(x.date)]
-    return what && date ? [{ d: { date, what } as FoundDate, mine: said(str(x.quote)) }] : []
+    return what && date ? [{ d: { date, what } as FoundDate, mine: said(str(x.quote)), ref: refs.get(str(x.same_as)) }] : []
   })
   const placement = { item: str(object(r.placement).item), location: str(object(r.placement).location) }
   const debt = readDebt(object(r.debt))
@@ -194,8 +208,6 @@ ${body}`,
     ai: {
       title: str(r.title) || undefined,
       people: [...new Set(array(r.people).map(str).filter(Boolean))],
-      photoTasks: tasks.filter((x) => !auto(x)).map((x) => x.t),
-      photoDates: dates.filter((x) => !auto(x)).map((x) => x.d),
       tags: [...new Set(array(r.tags).map((t) => str(t).toLowerCase().replace(/^#/, '').trim()).filter(Boolean))].slice(0, 4),
       // Never filed from a photo alone
       placement: !photoOnly && placement.item && placement.location ? placement : undefined,
@@ -205,9 +217,18 @@ ${body}`,
       handled: [],
       at: Date.now(),
     },
-    tasks: tasks.filter(auto).map((x) => x.t),
-    dates: dates.filter(auto).map((x) => x.d),
+    tasks: tasks.map((x) => ({ t: x.t, auto: auto(x), ref: x.ref })),
+    dates: dates.map((x) => ({ d: x.d, auto: auto(x), ref: x.ref })),
   }
+}
+
+/** The answer's shape when the note has saved items: each task / date must also say which one it is */
+function withSameAs(known: KnownItem[]) {
+  const same_as = { type: 'string', enum: ['new', ...known.map((k) => k.id)], description: 'The id from ALREADY SAVED of the item this is, or "new"' }
+  const add = <L extends { items: { properties: object; required: string[] } }>(list: L) =>
+    ({ ...list, items: { ...list.items, properties: { ...list.items.properties, same_as }, required: [...list.items.required, 'same_as'] } })
+  const p = EXTRACT_SCHEMA.properties
+  return { ...EXTRACT_SCHEMA, properties: { ...p, tasks: add(p.tasks), dates: add(p.dates) } }
 }
 
 /**
@@ -215,19 +236,20 @@ ${body}`,
  * Same = sameItem() wording AND the same day (or one has no date). Keeps the one from your own words,
  * then the one with a date, then the one with a time. Different bills / different exams stay separate.
  */
-export function dedupe<T extends { mine: boolean }>(list: T[], text: (x: T) => string, when: (x: T) => string | undefined,
+export function dedupe<T extends { mine: boolean; ref?: string }>(list: T[], text: (x: T) => string, when: (x: T) => string | undefined,
   withWhen: (x: T, w: string) => T = (x) => x): T[] {
   const score = (x: T) => (x.mine ? 4 : 0) + (when(x) ? 2 : 0) + (when(x)?.includes('T') ? 1 : 0)
   const out: T[] = []
   for (const x of list) {
     const i = out.findIndex((y) => {
       const a = when(x)?.slice(0, 10), b = when(y)?.slice(0, 10)
-      return (!a || !b || a === b) && sameItem(text(x), text(y))
+      // Two saved items stay two, whatever their words
+      return !(x.ref && y.ref && x.ref !== y.ref) && (!a || !b || a === b) && sameItem(text(x), text(y))
     })
     if (i < 0) { out.push(x); continue }
     const [keep, drop] = score(x) > score(out[i]) ? [x, out[i]] : [out[i], x]
     // Keep the better one, but don't lose the other's date/time (e.g. your words + the date from the photo)
-    let merged = { ...keep, mine: keep.mine || drop.mine }
+    let merged: T = { ...keep, mine: keep.mine || drop.mine, ref: keep.ref ?? drop.ref }
     const kw = when(keep), dw = when(drop)
     if (dw && (!kw || (!kw.includes('T') && dw.includes('T')))) merged = withWhen(merged, dw)
     out[i] = merged
