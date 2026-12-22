@@ -37,7 +37,7 @@ export default function PersonDetail() {
 
   return (
     <div>
-      <PageHeader title="" right={<button onClick={() => setEditing(true)} className="btn-ghost px-3 py-1.5"><Icon name="edit" className="h-4 w-4" /> Edit</button>} />
+      <PageHeader title="" right={<button onClick={() => setEditing(true)} className="head-btn" aria-label="Edit person" title="Edit"><Icon name="edit" className="h-[18px] w-[18px]" /></button>} />
       <div className="-mt-4 mb-4 flex flex-col items-center text-center">
         <Avatar name={person.name} photo={person.photo} size="h-20 w-20 text-3xl" />
         <h1 className="mt-2 text-2xl font-bold">{person.name}</h1>

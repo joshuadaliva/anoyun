@@ -25,7 +25,7 @@ export function PageHeader({ title, subtitle, back = true, right }: {
         <h1 className="line-clamp-2 text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
         {subtitle && <p className="text-[15px] text-stone-500 dark:text-stone-400">{subtitle}</p>}
       </div>
-      {right && <div className="mt-1 shrink-0">{right}</div>}
+      {right && <div className="mt-0.5 shrink-0">{right}</div>}
     </div>
   )
 }

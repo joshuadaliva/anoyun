@@ -54,7 +54,9 @@ export default function Checks() {
   return (
     <div>
       <PageHeader title="Did I already do it?" subtitle="One tap logs the exact time" right={
-        <button onClick={() => setManage(!manage)} className={manage ? 'btn-primary px-3 py-1.5' : 'btn-ghost px-3 py-1.5'}>{manage ? 'Done' : 'Edit'}</button>
+        manage
+          ? <button onClick={() => setManage(false)} className="btn-primary h-9 rounded-full px-3.5 py-0 text-sm">Done</button>
+          : <button onClick={() => setManage(true)} className="head-btn" aria-label="Edit buttons" title="Edit"><Icon name="edit" className="h-[18px] w-[18px]" /></button>
       } />
       {types?.length === 0 && <Empty icon={CircleCheckBig} title="No buttons yet" hint="Add things you tend to second-guess, like medicine or locking the door." />}
       <div className="grid grid-cols-2 gap-3">
@@ -96,9 +98,12 @@ export default function Checks() {
               const TIcon = checkIcon(t)
               return (
                 <div key={l.id} data-focus={focusIds.has(l.id) ? 'true' : undefined} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${focusIds.has(l.id) ? 'focus-flash' : ''}`}>
-                  <TIcon className="h-4 w-4 shrink-0 text-stone-400" />
-                  <span className="flex-1 font-medium">{t?.label ?? 'Deleted button'}</span>
-                  <span className="muted">{l.date === today ? '' : prettyDay(l.date) + ', '}{time(l.at)}</span>
+                  <TIcon className="h-5 w-5 shrink-0 text-stone-400" />
+                  {/* The date goes under the name: side by side, a long one squeezed the other and no two rows lined up */}
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-[15px] font-medium leading-snug">{t?.label ?? 'Deleted button'}</p>
+                    <p className="text-[13px] text-stone-500 dark:text-stone-400">{prettyDay(l.date)} · {time(l.at)}</p>
+                  </div>
                   <button onClick={async () => { await db.checkLogs.delete(l.id); toast(`${t?.label ?? 'Log'} at ${time(l.at)} removed.`, { label: 'Undo', run: () => db.checkLogs.put(l) }, 6000) }} className="-my-2.5 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center text-stone-400 hover:text-rose-600" aria-label="Delete log"><Icon name="x" className="h-4 w-4" /></button>
                 </div>
               )

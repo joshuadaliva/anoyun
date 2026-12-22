@@ -66,7 +66,7 @@ export default function Facts() {
   return (
     <div>
       <PageHeader title="Facts vault" subtitle="Numbers and details you always look up" right={
-        vaultKey ? <button onClick={() => setVaultKey(null)} className="btn-ghost px-3 py-1.5"><Icon name="lock" className="h-4 w-4" /> Lock</button> : null
+        vaultKey ? <button onClick={() => setVaultKey(null)} className="head-pill"><Icon name="lock" className="h-4 w-4" /> Lock</button> : null
       } />
       <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
         <button onClick={() => setFilter(null)} className={`${!filter ? 'chip-on' : 'chip'} shrink-0 px-3 py-1.5 text-sm`}>All</button>

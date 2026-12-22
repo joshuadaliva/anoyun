@@ -55,6 +55,10 @@
 @utility head-btn-on {
   @apply border-orange-200 bg-orange-100 text-orange-700 hover:border-orange-300 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300;
 }
+/* The same white button with a word, for when the icon alone isn't clear (Lock) */
+@utility head-pill {
+  @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 text-sm font-semibold text-stone-700 transition hover:border-stone-300 active:scale-95 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:border-stone-700;
+}
 /* Small control, finger-sized tap area: adds 8px on every side without changing how it looks (28px -> 44px) */
 @utility tap-area {
   position: relative;
