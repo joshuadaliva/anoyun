@@ -16,7 +16,7 @@ import { useRecorder } from '../lib/useRecorder'
 import { doTranscribe, kickAi } from '../lib/aiWorker'
 import { compressImage } from '../lib/image'
 import { MicOrb, Waveform } from '../components/MicOrb'
-import { DictateButton } from '../components/DictateButton'
+import { DictateButton, type DictateHandle } from '../components/DictateButton'
 import { spring } from '../components/ui'
 import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
 import { toast, useApp } from '../store'
@@ -167,7 +167,7 @@ export default function Home() {
                     </span>
                   </motion.div>
                 ) : savedId ? (
-                  <SavedVoice key={savedId} id={savedId} onUndo={() => setSavedId(null)} />
+                  <SavedNote key={savedId} id={savedId} onUndo={() => { setSavedId(null); toast('Voice note removed.') }} />
                 ) : (
                   <motion.div key="idle" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="text-center">
                     <p className="font-bold">Tap to talk</p>
@@ -212,12 +212,13 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
 }
 
 /**
- * The voice note you just recorded. It always says "Saved" (the recording is on the phone, AI or not), then fills in
+ * The note you just saved (Voice or Type). It always says "Saved" (it's on the phone, AI or not), then fills in
  * as the AI works: your words, then the AI title and chips for what it made (Tasks, Events, …).
- * No AI (no key, offline, voice-to-text off, or it failed): a "Voice note" title, a player to listen to it, and why
- * there is no text yet, with the fix (Add key / Try again / Settings). Tap the card to open the note; Undo removes it.
+ * A recording with no AI (no key, offline, voice-to-text off, or it failed): a "Voice note" title, a player to listen to it, and why
+ * there is no text yet, with the fix (Add key / Try again / Settings). Tap the card to open the note; Undo removes it
+ * (onUndo gets the note, and a function that puts it back).
  */
-function SavedVoice({ id, onUndo }: { id: string; onUndo: () => void }) {
+function SavedNote({ id, onUndo }: { id: string; onUndo: (m: Memory, putBack: () => Promise<unknown>) => void }) {
   const m = useLiveQuery(() => db.memories.get(id), [id])
   const hasKey = !!(useLiveQuery(() => db.settings.get('geminiApiKey'))?.value as string | undefined)
   const prefs = useLiveQuery(() => getPrefs())
@@ -233,9 +234,7 @@ function SavedVoice({ id, onUndo }: { id: string; onUndo: () => void }) {
   const stop = (e: { preventDefault(): void; stopPropagation(): void }) => { e.preventDefault(); e.stopPropagation() }
   async function undo(e: { preventDefault(): void; stopPropagation(): void }) {
     stop(e)
-    await deleteMemory(id)
-    onUndo()
-    toast('Voice note removed.')
+    onUndo(m!, await deleteMemory(id))
   }
   async function retry(e: { preventDefault(): void; stopPropagation(): void }) {
     stop(e)
@@ -252,24 +251,27 @@ function SavedVoice({ id, onUndo }: { id: string; onUndo: () => void }) {
   }
 
   if (!m || !prefs) return null
+  const typed = !m.audio
   const words = m.transcript || m.text
   const pending = !words && m.transcription === 'pending'
   // The AI is (or is about to be) turning it into text: placeholder lines
   const processing = pending && (working || retrying || (hasKey && online && prefs.transcribe && !m.transcriptionError))
   // Otherwise, with no words: why, and what to do about it
   const why: { text: string; action?: { label: string; run: (e: { preventDefault(): void; stopPropagation(): void }) => void } } | null =
-    words || processing ? null
+    words || processing || typed ? null
     : !pending ? { text: 'No words were heard. You can still play it.' }
     : !hasKey ? { text: 'Add a Gemini key to turn it into text.', action: { label: 'Add key', run: (e) => { stop(e); nav('/settings') } } }
     : !prefs.transcribe ? { text: 'Voice to text is off.', action: { label: 'Settings', run: (e) => { stop(e); nav('/settings') } } }
     : !online ? { text: 'It will turn into text when you’re online.' }
     : { text: 'Couldn’t turn it into text yet.', action: { label: 'Try again', run: retry } }
   const needsTitle = !m.ai?.title && !!words && m.aiStatus === 'pending' && hasKey && online && prefs.extract
+  // Typed: say that the AI is reading it (a recording says "Turning your voice into text")
+  const sorting = typed && hasKey && online && ((m.photoStatus === 'pending' && prefs.photoText) || (m.aiStatus === 'pending' && prefs.extract && !!(words || m.photoText)))
   const bar = 'h-3 animate-pulse rounded-full bg-stone-200 dark:bg-stone-700'
 
   return (
     <motion.div key={id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring} className="w-full pb-2" data-nodrag>
-      <p className="muted mb-3 text-center text-xs">Recording always works, even offline</p>
+      {!typed && <p className="muted mb-3 text-center text-xs">Recording always works, even offline</p>}
       <Link to={`/memory/${id}`}
         className="block rounded-2xl border border-stone-200 bg-white p-4 text-left transition hover:border-stone-300 active:scale-[.99] dark:border-stone-800 dark:bg-stone-900 dark:hover:border-stone-700">
         {/* Always: Saved (it's on the phone, whatever the AI does) · length · when · #tags */}
@@ -280,7 +282,7 @@ function SavedVoice({ id, onUndo }: { id: string; onUndo: () => void }) {
           </motion.span>
           <span className="min-w-0 flex-1 truncate">
             <span className="font-semibold text-orange-600 dark:text-orange-400">Saved</span>
-            {' · '}Voice note · {duration(m.audioDuration ?? 0)} · {ago(m.createdAt)}
+            {' · '}{typed ? 'Note' : `Voice note · ${duration(m.audioDuration ?? 0)}`}{typed && m.photos.length > 0 && ` · ${m.photos.length} photo${m.photos.length > 1 ? 's' : ''}`} · {ago(m.createdAt)}
             {m.tags.length > 0 && <>{' · '}{m.tags.map((t) => `#${t}`).join('\u00a0\u00a0')}</>}
           </span>
           <button onClick={undo} className="-my-1 -mr-1 flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 font-semibold text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800">
@@ -294,6 +296,8 @@ function SavedVoice({ id, onUndo }: { id: string; onUndo: () => void }) {
           <h2 className="mt-2 text-lg font-bold leading-snug">Voice note</h2>
         ) : needsTitle ? (
           <div className={`${bar} mt-3 h-4 w-1/2`} />
+        ) : !words && typed ? (
+          <h2 className="mt-2 text-lg font-bold leading-snug">Photo note</h2>
         ) : null}
 
         {words ? (
@@ -318,6 +322,8 @@ function SavedVoice({ id, onUndo }: { id: string; onUndo: () => void }) {
           </div>
         )}
 
+        {sorting && <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-orange-600 dark:text-orange-400"><Sparkles className="h-3.5 w-3.5 animate-pulse" /> Sorting your note…</p>}
+
         <FiledChips m={m} className="mt-3" />
       </Link>
     </motion.div>
@@ -329,6 +335,15 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
   const [text, setText] = useState('')
   const [photos, setPhotos] = useState<Blob[]>([])
   const [done, setDone] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false) // a second quick tap must not save it twice
+  const [savedId, setSavedId] = useState<string | null>(null)
+  const sorts = useLiveQuery(async () => !!(await db.settings.get('geminiApiKey'))?.value && (await getPrefs()).extract)
+  const dictate = useRef<DictateHandle>(null)
+  // What's in the box right now: Save waits for your last dictated words, which come after the tap
+  const now = useRef({ text, photos })
+  now.current.photos = photos
+  const write = (t: string) => { now.current.text = t; setText(t) }
   const ref = useRef<HTMLTextAreaElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const cam = useRef<HTMLInputElement>(null)
@@ -346,49 +361,81 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
   }
 
   useEffect(() => {
-    if (!active) return
+    if (!active) return void dictate.current?.stop() // the mic never stays on behind another screen
     const t = setTimeout(() => ref.current?.focus({ preventScroll: true }), 380)
     return () => clearTimeout(t)
   }, [active])
 
   async function save() {
-    if (!text.trim() && !photos.length) return ref.current?.focus()
-    await db.memories.add(newMemory({ text: text.trim(), photos, photoStatus: photos.length ? 'pending' : undefined }))
-    kickAi(500)
-    setText('')
-    setPhotos([])
-    setDone(true)
-    setTimeout(() => setDone(false), 1600)
+    if (busy.current) return
+    busy.current = true
+    setSaving(true)
+    try {
+      await dictate.current?.stop()
+      const { text, photos } = now.current
+      if (!text.trim() && !photos.length) return ref.current?.focus()
+      const m = newMemory({ text: text.trim(), photos, photoStatus: photos.length ? 'pending' : undefined })
+      await db.memories.add(m)
+      kickAi(500)
+      write('')
+      setPhotos([])
+      setSavedId(m.id)
+      setDone(true)
+      setTimeout(() => setDone(false), 1600)
+    } finally {
+      busy.current = false
+      setSaving(false)
+    }
+  }
+  /** Undo: back in the box as it was. Already writing the next one? Then that stays, and the toast can put the note back. */
+  function undone(m: Memory, putBack: () => Promise<unknown>) {
+    setSavedId(null)
+    if (now.current.text.trim() || now.current.photos.length) return toast('Note removed.', { label: 'Put back', run: putBack }, 6000)
+    write(m.text)
+    setPhotos(m.photos)
+    toast('Not saved. Your note is back in the box.')
+  }
+  async function more() {
+    await dictate.current?.stop()
+    nav('/capture', { state: now.current })
   }
 
   return (
-    <div className="card relative overflow-hidden p-0">
-      <textarea ref={ref} value={text} onChange={(e) => setText(e.target.value)} rows={7} tabIndex={active ? 0 : -1}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save() }}
-        placeholder={'e.g. “Mark said the deadline moved to Jan 15. I promised to send the slides Monday.”'}
-        className="block w-full resize-none bg-transparent px-5 pt-5 pb-2 text-[17px] leading-relaxed placeholder:text-stone-400 focus:outline-none" />
-      <PhotoStrip photos={photos} onChange={setPhotos} />
-      <div className="flex items-center gap-1.5 border-t border-stone-900/5 p-2.5 dark:border-white/5">
-        <button onClick={() => cam.current?.click()} className="icon-btn" aria-label="Take photo" title="Take photo" tabIndex={active ? 0 : -1}><Camera className="h-5 w-5" /></button>
-        <button onClick={() => file.current?.click()} className="icon-btn" aria-label="Choose photo" title="Choose from gallery" tabIndex={active ? 0 : -1}><ImagePlus className="h-5 w-5" /></button>
-        <DictateButton onText={(t) => setText((p) => (p ? `${p} ${t}` : t))} className="px-3 py-2" />
-        <button onClick={() => nav('/capture', { state: { text, photos } })} className="icon-btn" aria-label="More: task, event, people" title="Make it a task or event, add people…" tabIndex={active ? 0 : -1}>
-          <SlidersHorizontal className="h-5 w-5" />
-        </button>
-        <motion.button data-sound="done" onClick={save} whileTap={{ scale: 0.94 }} className="btn-primary ml-auto px-4" tabIndex={active ? 0 : -1}>
-          <AnimatePresence mode="wait" initial={false}>
-            {done ? (
-              <motion.span key="ok" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} /> Saved</motion.span>
-            ) : (
-              <motion.span key="save" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">Save <ArrowRight className="h-4 w-4" /></motion.span>
-            )}
-          </AnimatePresence>
-        </motion.button>
+    <>
+      <div className="card relative overflow-hidden p-0">
+        <textarea ref={ref} value={text} onChange={(e) => write(e.target.value)} rows={savedId && !text ? 3 : 5} readOnly={saving} tabIndex={active ? 0 : -1}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save() }}
+          placeholder={'e.g. “Mark said the deadline moved to Jan 15. I promised to send the slides Monday.”'}
+          className="block w-full resize-none bg-transparent px-5 pt-5 pb-2 text-[17px] leading-relaxed placeholder:text-stone-400 focus:outline-none" />
+        <PhotoStrip photos={photos} onChange={setPhotos} />
+        <div className="flex items-center gap-1.5 border-t border-stone-900/5 p-2.5 dark:border-white/5">
+          <button onClick={() => cam.current?.click()} className="icon-btn" aria-label="Take photo" title="Take photo" tabIndex={active ? 0 : -1}><Camera className="h-5 w-5" /></button>
+          <button onClick={() => file.current?.click()} className="icon-btn" aria-label="Choose photo" title="Choose from gallery" tabIndex={active ? 0 : -1}><ImagePlus className="h-5 w-5" /></button>
+          <DictateButton ref={dictate} onText={(t) => write(now.current.text ? `${now.current.text} ${t}` : t)} className="px-3 py-2" />
+          <button onClick={more} className="icon-btn" aria-label="More: task, event, people" title="Make it a task or event, add people…" tabIndex={active ? 0 : -1}>
+            <SlidersHorizontal className="h-5 w-5" />
+          </button>
+          <motion.button data-sound="done" onClick={save} whileTap={{ scale: 0.94 }} className="btn-primary ml-auto px-4" tabIndex={active ? 0 : -1}>
+            <AnimatePresence mode="wait" initial={false}>
+              {done ? (
+                <motion.span key="ok" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} /> Saved</motion.span>
+              ) : (
+                <motion.span key="save" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1.5">Save <ArrowRight className="h-4 w-4" /></motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+        </div>
+        <input ref={file} type="file" accept="image/*" multiple className="hidden" onChange={addFiles} />
+        <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={addFiles} />
+        <button onClick={onBack} className="sr-only">Back to voice</button>
       </div>
-      <input ref={file} type="file" accept="image/*" multiple className="hidden" onChange={addFiles} />
-      <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={addFiles} />
-      <button onClick={onBack} className="sr-only">Back to voice</button>
-    </div>
+      <div className="mt-4 pb-4">
+        {savedId
+          ? <SavedNote key={savedId} id={savedId} onUndo={undone} />
+          : <p className="muted mx-auto max-w-[18rem] text-center text-[13px]">Just write it down.{sorts ? ' Tasks, events and where you put things get sorted for you.' : ' It stays on your phone, even offline.'}</p>}
+        <TodayPeek />
+      </div>
+    </>
   )
 }
 
