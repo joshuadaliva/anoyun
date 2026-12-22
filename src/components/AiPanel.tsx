@@ -6,7 +6,7 @@ import type { Extraction, Memory } from '../types'
 import { aiAvailable, AiError } from '../lib/ai'
 import { doExtract, doPhotos, doTranscribe, kickAi } from '../lib/aiWorker'
 import { placeItem } from '../lib/places'
-import { dayKey, peso, splitTask, taskDetailRows, uid } from '../lib/format'
+import { cleanDate, dayKey, peso, splitTask, taskDetailRows, uid } from '../lib/format'
 import { downloadIcs } from '../lib/ics'
 import { toast, useApp } from '../store'
 import { plansOf, setTaskDone } from '../lib/planStore'
@@ -128,7 +128,7 @@ export function AiPanel({ m }: { m: Memory }) {
   if (ai?.linked?.debtId && ai.debt) filed.push({ key: 'd', icon: HandCoins, to: `/debts?open=${ai.linked.debtId}`, where: 'Debts & loans', text: ai.debt.direction === 'owedToMe' ? <><b>{ai.debt.person}</b> owes you {ai.debt.amount ? peso(ai.debt.amount) : ai.debt.item}</> : <>You owe <b>{ai.debt.person}</b> {ai.debt.amount ? peso(ai.debt.amount) : ai.debt.item}</> })
 
   if (!ai && !statusLine) return null
-  const fmtDue = (d: string) => format(parseISO(d), d.includes('T') ? 'MMM d, h:mm a' : 'MMM d')
+  const fmtDue = (s: string) => { const d = cleanDate(s); return d ? format(parseISO(d), d.includes('T') ? 'MMM d, h:mm a' : 'MMM d') : 'no date' }
 
   return (
     <section className="mt-6 space-y-6">

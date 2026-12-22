@@ -80,6 +80,8 @@ export interface CalEvent {
   /** yyyy-MM-dd or yyyy-MM-ddTHH:mm (the original date; a check-in move is applied on top) */
   date: string
   what: string
+  /** Other notes that mention this same event. If its own note is deleted, the event moves to one of these. */
+  alsoIn?: string[]
   /** You tapped Add on a photo suggestion */
   added?: boolean
   createdAt: number

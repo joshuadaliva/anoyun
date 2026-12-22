@@ -7,7 +7,7 @@ import Fuse from 'fuse.js'
 import { endOfMonth, format, isThisYear, isToday, isYesterday, isValid, parse, parseISO, startOfMonth, subDays, subMonths } from 'date-fns'
 import { db } from '../db'
 import { cosine, embed, generateText, getModels, getPrefs, type ChatTurn } from './ai'
-import { peso } from './format'
+import { cleanDate, peso } from './format'
 import { describe } from './checkin'
 import type { CheckinRecord } from '../types'
 
@@ -97,14 +97,14 @@ export async function buildDocs(): Promise<Doc[]> {
       t.due ? `due ${day(t.due)}` : 'no due date',
       t.movedFrom ? `moved here from ${day(t.movedFrom)}` : '',
     ].filter(Boolean).join(', ')
-    docs.push({ id: `t:${t.id}`, kind: 'task', text: `Task: ${t.text} (${parts}). Status: ${status}. Saved ${fmt(t.createdAt)}.`, label: `Task: ${t.text}`, link: `/tasks?note=${t.memoryId}`, date: (t.due ?? '').slice(0, 10) || undefined, at: t.done ?? t.createdAt })
+    docs.push({ id: `t:${t.id}`, kind: 'task', text: `Task: ${t.text} (${parts}). Status: ${status}. Saved ${fmt(t.createdAt)}.`, label: `Task: ${t.text}`, link: `/tasks?note=${t.memoryId}`, date: cleanDate(t.due)?.slice(0, 10), at: t.done ?? t.createdAt })
   }
   for (const e of events) {
     const a = answer.get(`event:${e.id}`)
     const status = !a ? 'no answer yet'
       : a.outcome === 'moved' ? (a.moveTo ? `RESCHEDULED to ${day(a.moveTo)}` : 'RESCHEDULED, new date not known yet')
       : `${describe(a).toUpperCase()} (answered ${fmt(a.answeredAt)})`
-    docs.push({ id: `e:${e.id}`, kind: 'event', text: `Event: ${e.what}, on ${day(e.date)}. What happened: ${status}. Saved ${fmt(e.createdAt)}.`, label: `Event: ${e.what}`, link: `/events?note=${e.memoryId}`, date: e.date.slice(0, 10), at: e.createdAt })
+    docs.push({ id: `e:${e.id}`, kind: 'event', text: `Event: ${e.what}, on ${day(e.date)}. What happened: ${status}. Saved ${fmt(e.createdAt)}.`, label: `Event: ${e.what}`, link: `/events?note=${e.memoryId}`, date: cleanDate(e.date)?.slice(0, 10), at: e.createdAt })
   }
   // Sensitive facts are encrypted and never sent to the AI
   for (const f of facts.filter((f) => !f.sensitive)) {

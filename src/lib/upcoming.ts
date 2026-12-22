@@ -1,12 +1,13 @@
 import { subDays } from 'date-fns'
 import { db } from '../db'
 import type { CheckinOutcome, CheckinRecord, Memory } from '../types'
-import { dayKey } from './format'
+import { cleanDate, dayKey } from './format'
 import { eventCheckKey } from './planKeys'
 
 export interface Upcoming {
   /** CalEvent id */
   id: string
+  /** Empty when the saved date isn't a real day: it waits under "Needs a date" */
   date: string
   what: string
   m: Memory
@@ -28,23 +29,23 @@ async function allDated() {
   const seen: Array<[string, Upcoming]> = []
   for (const e of events) {
     const m = byId.get(e.memoryId)
-    if (m) seen.push([eventCheckKey(e.id), { id: e.id, date: e.date, what: e.what, m }])
+    if (m) seen.push([eventCheckKey(e.id), { id: e.id, date: cleanDate(e.date) ?? '', what: e.what, m }])
   }
   const list: Upcoming[] = []
   const needsDate: Upcoming[] = []
   for (const [key, u] of seen) {
     const r = rec.get(key)
-    if (!r) { list.push(u); continue }
+    if (!r) { (u.date ? list : needsDate).push(u); continue }
     u.status = r.outcome
     // A move stays in force when a later answer replaces it ("Went" after "Moved to Friday")
     const move = r.outcome === 'moved' ? r : r.prev?.outcome === 'moved' ? r.prev : undefined
     if (move) {
-      u.movedFrom = u.date
+      u.movedFrom = u.date || undefined
       if (!move.moveTo) {
         if (r.outcome === 'moved') { needsDate.push(u); continue }
       } else u.date = movedDate(u.date, move.moveTo)
     }
-    list.push(u)
+    if (u.date) list.push(u)
   }
   return { list, needsDate }
 }

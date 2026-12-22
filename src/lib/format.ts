@@ -2,6 +2,19 @@ import { format, formatDistanceToNowStrict, isThisYear, isToday, isValid, isYest
 
 export const dayKey = (d: Date | number = new Date()) => format(d, 'yyyy-MM-dd')
 
+/**
+ * A real day (yyyy-MM-dd), or day and time (yyyy-MM-ddTHH:mm), or undefined when it isn't one ("bukas", Feb 30).
+ * The AI's dates go through here before they are saved, and saved ones again before a page shows them:
+ * date-fns throws on a bad date, and that takes the whole page down.
+ */
+export function cleanDate(s: unknown): string | undefined {
+  const m = typeof s === 'string' && s.trim().match(/^(\d{4}-\d{2}-\d{2})(?!\d)(?:[T\s]+(\d{1,2}):(\d{2})(?::[\d.]+)?\s*([ap]m)?)?/i)
+  if (!m || !isValid(parseISO(m[1]))) return undefined
+  const half = m[4]?.toLowerCase()
+  const hour = half ? (Number(m[2]) % 12) + (half === 'pm' ? 12 : 0) : Number(m[2])
+  return m[2] && hour < 24 && Number(m[3]) < 60 ? `${m[1]}T${String(hour).padStart(2, '0')}:${m[3]}` : m[1]
+}
+
 /** Random id. crypto.randomUUID only exists on https/localhost, so fall back for phones testing over the LAN. */
 export const uid = (): string => {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()

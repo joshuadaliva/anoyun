@@ -1,6 +1,6 @@
 import { db } from '../db'
 import type { Memory, Task } from '../types'
-import { dayKey } from './format'
+import { cleanDate, dayKey } from './format'
 
 /** A task with the note it came from */
 export interface Todo { t: Task; m: Memory }
@@ -10,7 +10,7 @@ export async function allTodos() {
   const tasks = await db.tasks.toArray()
   const notes = await db.memories.bulkGet([...new Set(tasks.map((t) => t.memoryId))])
   const byId = new Map(notes.filter((m): m is Memory => !!m).map((m) => [m.id, m]))
-  const list: Todo[] = tasks.flatMap((t) => { const m = byId.get(t.memoryId); return m ? [{ t, m }] : [] })
+  const list: Todo[] = tasks.flatMap((t) => { const m = byId.get(t.memoryId); return m ? [{ t: { ...t, due: cleanDate(t.due) }, m }] : [] })
   const today = dayKey()
   const day = (t: Task) => t.due?.slice(0, 10)
   const byDue = (a: Todo, b: Todo) => (a.t.due ?? '').localeCompare(b.t.due ?? '') || a.t.createdAt - b.t.createdAt

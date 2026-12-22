@@ -13,8 +13,8 @@
 import { addDays, format, parseISO, subDays } from 'date-fns'
 import { db, getSetting } from '../db'
 import type { CheckinOutcome, CheckinRecord } from '../types'
-import { dayKey } from './format'
-import { same } from './plans'
+import { cleanDate, dayKey } from './format'
+import { taskIsEvent } from './plans'
 import { movedDate } from './upcoming'
 import { eventCheckKey, refOf, taskCheckKey } from './planKeys'
 import { patchTask } from './planStore'
@@ -55,12 +55,14 @@ const FINAL: CheckinOutcome[] = ['went', 'missed', 'cancelled']
 export async function computeCheckin(now = Date.now()) {
   // All reads start together, straight from Dexie: an await on anything else first would stop
   // useLiveQuery from noticing later changes (the cards would not update after an answer)
-  const [prefRow, tasks, events, recs] = await Promise.all([
+  const [prefRow, savedTasks, savedEvents, recs] = await Promise.all([
     db.settings.get('checkin'),
     db.tasks.toArray(),
     db.events.toArray(),
     db.checkins.toArray(),
   ])
+  const tasks = savedTasks.map((t) => ({ ...t, due: cleanDate(t.due) }))
+  const events = savedEvents.map((e) => ({ ...e, date: cleanDate(e.date) ?? '' })) // '' = not a real day
   const { hour } = { ...DEFAULT_CHECKIN, ...(prefRow?.value as Partial<CheckinPrefs> | undefined) }
   const today = dayKey(now)
   const from = dayKey(subDays(now, OVERDUE_DAYS))
@@ -87,7 +89,7 @@ export async function computeCheckin(now = Date.now()) {
   for (const e of events) {
     const key = eventCheckKey(e.id)
     // Same thing already a task that day: the task's card covers it (like the Events page)
-    if (tasks.some((t) => t.due?.slice(0, 10) === e.date.slice(0, 10) && same(t.text, e.what))) continue
+    if (tasks.some((t) => t.due?.slice(0, 10) === e.date.slice(0, 10) && taskIsEvent(t.text, e.what))) continue
     const r = rec.get(key)
     if (r && FINAL.includes(r.outcome)) continue
     let due = e.date
@@ -95,10 +97,11 @@ export async function computeCheckin(now = Date.now()) {
       if (!r.moveTo) continue // "Hindi ko pa alam": waits under "Needs a date"
       due = movedDate(e.date, r.moveTo)
     }
+    if (!due) continue // waits under "Needs a date"
     const ready = readyAt(due, hour)
     // Moved and already asked again after the new time? (answeredAt is before the new ready time otherwise)
     if (r?.outcome === 'moved' && r.answeredAt >= ready) continue
-    place({ key, kind: 'event', text: e.what, memoryId: e.memoryId, due, ready, overdue: due.slice(0, 10) < today, movedFrom: r?.outcome === 'moved' ? e.date : undefined })
+    place({ key, kind: 'event', text: e.what, memoryId: e.memoryId, due, ready, overdue: due.slice(0, 10) < today, movedFrom: r?.outcome === 'moved' ? e.date || undefined : undefined })
   }
 
   // Oldest first, so overdue things come before today's

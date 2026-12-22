@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useSyncExternalStore, type ReactNo
 import { useLiveQuery } from 'dexie-react-hooks'
 import { format, isThisYear, isToday, isYesterday, parseISO } from 'date-fns'
 import { db } from '../db'
+import { cleanDate } from '../lib/format'
 import { plansOf } from '../lib/planStore'
 import type { Doc } from '../lib/rag'
 import { Photo, Sheet } from './ui'
@@ -57,7 +58,8 @@ export function Bubble({ m, onRetry }: { m: AskMsg; onRetry?: () => void }) {
 /** The day a source is from, short: "Today", "Yesterday", "Dec 19" (people and facts have none) */
 function sourceDay(s: Doc) {
   if (s.kind === 'person' || s.kind === 'fact') return ''
-  const d = s.date ? parseISO(s.date) : new Date(s.at)
+  const day = cleanDate(s.date)
+  const d = day ? parseISO(day) : new Date(s.at)
   if (isToday(d)) return 'Today'
   if (isYesterday(d)) return 'Yesterday'
   return format(d, isThisYear(d) ? 'MMM d' : 'MMM d, yyyy')

@@ -50,9 +50,10 @@ export async function moveLegacyPlans(tables: {
       const key = oldEventKey(d.date, d.what)
       const prev = events.get(key)
       // Prefer the one with a time, then the newest note
-      if (prev && prev.date.includes('T') && !d.date.includes('T')) continue
+      const notes = (keep: string) => [...new Set([...(prev?.alsoIn ?? []), prev?.memoryId ?? keep, m.id])].filter((x) => x !== keep)
+      if (prev && prev.date.includes('T') && !d.date.includes('T')) { prev.alsoIn = notes(prev.memoryId); continue }
       const row: CalEvent = prev
-        ? { ...prev, date: d.date, what: d.what.trim(), memoryId: m.id }
+        ? { ...prev, date: d.date, what: d.what.trim(), memoryId: m.id, alsoIn: notes(m.id) }
         : { id: uid(), memoryId: m.id, date: d.date, what: d.what.trim(), createdAt: m.createdAt, updatedAt: now }
       events.set(key, row)
       newId.set(key, `event:${row.id}`)

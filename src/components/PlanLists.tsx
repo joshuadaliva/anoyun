@@ -273,7 +273,7 @@ function EventSheet({ u, onClose }: { u: Upcoming | null; onClose: () => void })
   const key = eventCheckKey(x.id)
   const started = x.date.slice(0, 10) <= dayKey()
   // Moved with "Don't know yet": the date shown is still the old one
-  const noDate = x.status === 'moved' && x.movedFrom === x.date
+  const noDate = !x.date || (x.status === 'moved' && x.movedFrom === x.date)
 
   async function set(outcome: CheckinOutcome, moveTo?: string | null) {
     const r = await answer({ key, kind: 'event', text: x!.what, memoryId: x!.m.id, due: x!.date, ready: Date.now(), overdue: false, movedFrom: x!.movedFrom }, outcome, moveTo)

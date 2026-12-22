@@ -115,7 +115,8 @@ function ActiveParking({ p }: { p: Parking }) {
     setLocating(false)
   }
   async function done() {
-    await db.parking.update(p.id, { active: false })
+    // All of them: two spots could be active before notes learned to replace the old one
+    await db.parking.filter((x) => x.active).modify({ active: false })
     toast('Parking cleared.', { label: 'Undo', run: () => db.parking.update(p.id, { active: true }) }, 6000)
   }
 

@@ -54,10 +54,21 @@ export async function autoFile(m: Memory, ai: Extraction): Promise<Extraction['a
   // Parking
   if (ai.parking && !auto.parkingId && Date.now() - m.createdAt < FRESH) {
     const id = uid()
-    await db.parking.add({ id, createdAt: m.createdAt, note: ai.parking.spot, active: true })
+    const spot = ai.parking.spot
+    // One car, one spot: the newest parking is where it is now
+    const before = await db.transaction('rw', db.parking, async () => {
+      const newer = await db.parking.where('createdAt').above(m.createdAt).count()
+      const parked = newer ? [] : await db.parking.filter((p) => p.active).toArray()
+      await db.parking.bulkUpdate(parked.map((p) => ({ key: p.id, changes: { active: false } })))
+      await db.parking.add({ id, createdAt: m.createdAt, note: spot, active: !newer })
+      return parked.map((p) => p.id)
+    })
     auto.parkingId = id
-    done.push(`Parked: ${ai.parking.spot}`)
-    undo.push(() => db.parking.delete(id))
+    done.push(`Parked: ${spot}`)
+    undo.push(async () => {
+      await db.parking.delete(id)
+      await db.parking.bulkUpdate(before.map((key) => ({ key, changes: { active: true } })))
+    })
   }
 
   if (done.length) {

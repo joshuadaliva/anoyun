@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { format, parseISO, isBefore } from 'date-fns'
 import { db } from '../db'
 import type { Debt, DebtDirection } from '../types'
-import { dayKey, peso, uid } from '../lib/format'
+import { cleanDate, dayKey, peso, uid } from '../lib/format'
 import { downloadIcs } from '../lib/ics'
 import { PersonPicker } from '../components/PersonPicker'
 import { Icon } from '../components/Icon'
@@ -14,6 +14,7 @@ import { Banknote, Handshake, Package, Receipt } from 'lucide-react'
 import { IconTile } from '../components/Icon'
 import { DictateButton } from '../components/DictateButton'
 import { parseDebt } from '../lib/parse'
+import { payDebt, totalOpen, withBalances } from '../lib/debts'
 import { aiAvailable, AiError } from '../lib/ai'
 import { parseCommand } from '../lib/aiTasks'
 
@@ -28,12 +29,8 @@ export default function Debts() {
   const setOpen = (id: string | null) => { setOpenState(id); if (!id && params.has('open')) setParams({}, { replace: true }) }
   const data = useLiveQuery(async () => {
     const [debts, payments] = await Promise.all([db.debts.toArray(), db.payments.toArray()])
-    const paid: Record<string, number> = {}
-    for (const p of payments) paid[p.debtId] = (paid[p.debtId] ?? 0) + p.amount
-    const withLeft = debts.map((d) => ({ ...d, paid: paid[d.id] ?? 0, left: d.kind === 'money' ? Math.max(0, (d.amount ?? 0) - (paid[d.id] ?? 0)) : 0 }))
-    const open = withLeft.filter((d) => !d.settled)
-    const sum = (dir: DebtDirection) => open.filter((d) => d.direction === dir).reduce((a, d) => a + d.left, 0)
-    return { all: withLeft, owedToMe: sum('owedToMe'), iOwe: sum('iOwe') }
+    const all = withBalances(debts, payments)
+    return { all, owedToMe: totalOpen(all, 'owedToMe'), iOwe: totalOpen(all, 'iOwe') }
   })
 
   const list = (data?.all ?? [])
@@ -141,7 +138,8 @@ function AddDebt({ open, onClose, defaultDirection }: { open: boolean; onClose: 
         if (c.direction) setDirection(c.direction)
         if (c.amount) { setKind('money'); setAmount(String(c.amount)) } else if (c.itemName) { setKind('item'); setItemName(c.itemName) }
         setPurpose(c.purpose ?? '')
-        if (c.due && /^\d{4}-\d{2}-\d{2}$/.test(c.due)) setDueDate(c.due)
+        const due = cleanDate(c.due)
+        if (due) setDueDate(due.slice(0, 10))
         await usePerson(c.person)
       }
     } catch (e) {
@@ -222,10 +220,9 @@ function DebtSheet({ debt, onClose }: { debt: (Debt & { paid: number; left: numb
     e.preventDefault()
     const amt = parseFloat(pay)
     if (!(amt > 0)) return
-    await db.payments.add({ id: uid(), debtId: debt!.id, amount: amt, at: Date.now() })
-    if (amt >= debt!.left) await db.debts.update(debt!.id, { settled: true, settledAt: Date.now() })
+    const r = await payDebt(debt!, amt)
     setPay('')
-    toast(amt >= debt!.left ? 'Fully paid.' : `${peso(debt!.left - amt)} left.`)
+    toast(r.full ? 'Fully paid.' : `${peso(r.left)} left.`)
   }
   async function toggleSettled() {
     await db.debts.update(debt!.id, debt!.settled ? { settled: false, settledAt: undefined } : { settled: true, settledAt: Date.now() })

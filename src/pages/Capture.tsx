@@ -11,6 +11,7 @@ import { useRecorder } from '../lib/useRecorder'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { compressImage } from '../lib/image'
 import { kickAi } from '../lib/aiWorker'
+import { mergeEdit } from '../lib/noteEdit'
 import { DictateButton } from '../components/DictateButton'
 import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
 import { AudioPlayer } from '../components/AudioPlayer'
@@ -201,7 +202,8 @@ export default function Capture() {
       important: kind === 'note' ? important : original.important,
     }
     await db.transaction('rw', db.memories, db.tasks, db.events, async () => {
-      await db.memories.put(memory)
+      // The AI may have finished reading the note while this screen was open: keep what it found
+      await db.memories.put(mergeEdit(original, memory, await db.memories.get(memory.id)))
       // A task / event made by hand: its row follows the edit
       if (kind === 'task' && task) {
         await db.tasks.update(task.id, {

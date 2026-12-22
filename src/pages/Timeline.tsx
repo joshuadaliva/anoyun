@@ -18,6 +18,7 @@ import { checkIcon } from '../lib/checkIcons'
 import { WeekStrip } from '../components/WeekStrip'
 import { allEvents, allTasks } from '../lib/plans'
 import { filedIds } from '../lib/autoFile'
+import { totalOpen, withBalances } from '../lib/debts'
 
 /** Everything you record, in one stream: notes plus what the tools logged. */
 type Entry =
@@ -240,8 +241,7 @@ function Shortcuts({ tasks, events }: { tasks?: Awaited<ReturnType<typeof allTas
     const starred = await db.memories.filter((m) => !!m.important).count()
     const notes = await db.memories.count()
     const notesToday = await db.memories.where('date').equals(dayKey()).count()
-    const paid = (id: string) => payments.filter((p) => p.debtId === id).reduce((a, p) => a + p.amount, 0)
-    const owed = debts.filter((d) => d.direction === 'owedToMe' && d.kind === 'money').reduce((a, d) => a + (d.amount ?? 0) - paid(d.id), 0)
+    const owed = totalOpen(withBalances(debts, payments), 'owedToMe')
     const check = lastCheck && types.find((t) => t.id === lastCheck.typeId)
     return {
       '/where': items ? `${items} saved` : 'Nothing yet',

@@ -7,6 +7,7 @@
  */
 import { dismissed, isDismissed, leftToSuggest } from './photoSuggest'
 import { plansOf, saveFound } from './planStore'
+import { sameBlobs, sameWords } from './noteEdit'
 import { liveQuery } from 'dexie'
 import { db } from '../db'
 import type { Memory } from '../types'
@@ -55,7 +56,10 @@ export async function doTranscribe(m: Memory) {
   useApp.setState({ transcribingId: m.id })
   try {
     const transcript = await transcribe(m.audio!)
-    await db.memories.update(m.id, { transcript, transcription: 'done', transcriptionError: undefined, aiTries: 0, aiStatus: transcript ? 'pending' : m.aiStatus })
+    const now = await db.memories.get(m.id)
+    // Replaced, removed or deleted meanwhile: these words belong to the old recording
+    if (!now?.audio || !(await sameBlobs([m.audio!], [now.audio]))) return
+    await db.memories.update(m.id, { transcript, transcription: 'done', transcriptionError: undefined, aiTries: 0, aiStatus: transcript ? 'pending' : now.aiStatus })
   } catch (e) {
     await failed(m, e, { transcriptionError: (e as Error).message })
   } finally {
@@ -71,18 +75,25 @@ export async function doPhotos(m: Memory) {
       parts.push([r.description, r.text].filter(Boolean).join('\n'))
     }
     const photoText = parts.filter(Boolean).join('\n---\n')
-    await db.memories.update(m.id, { photoText, photoStatus: 'done', aiTries: 0, aiStatus: photoText ? 'pending' : m.aiStatus })
+    const now = await db.memories.get(m.id)
+    if (!now || !(await sameBlobs(m.photos, now.photos))) return // photos changed meanwhile: they are read again
+    await db.memories.update(m.id, { photoText, photoStatus: 'done', aiTries: 0, aiStatus: photoText ? 'pending' : now.aiStatus })
   } catch (e) {
     await failed(m, e, {})
   }
 }
 
 export async function doExtract(id: string) {
-  const m = await db.memories.get(id)
+  let m = await db.memories.get(id)
   if (!m) return
   if (!(m.text || m.transcript || m.photoText)) return void db.memories.update(id, { aiStatus: 'done' })
   try {
     const found = await extract(m)
+    const now = await db.memories.get(id)
+    if (!now) return // deleted while the AI was reading it: save nothing from it
+    // You changed the words meanwhile: this answer is about the old ones, so the note is read again
+    if (!sameWords(m, now)) return void db.memories.update(id, { aiStatus: 'pending' })
+    m = now // other changes you made meanwhile (tags, people, title) are the ones to build on
     const ai = found.ai
     ai.handled = m.ai?.handled ?? []
     ai.auto = m.ai?.auto

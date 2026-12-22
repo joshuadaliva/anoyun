@@ -3,6 +3,7 @@ import { db } from '../db'
 import type { ExtractedTask, Extraction, FoundDate, Memory } from '../types'
 import { AiError, generateJson, inlinePart } from './ai'
 import { toWav } from './wav'
+import { cleanDate } from './format'
 import { sameItem } from './plans'
 
 const today = () => format(new Date(), "EEEE, MMMM d, yyyy 'at' h:mm a")
@@ -106,6 +107,18 @@ const EXTRACT_SCHEMA = {
   required: ['people', 'tasks', 'dates', 'tags'],
 }
 
+/** Parts of an AI answer, whatever it really sent */
+const str = (x: unknown) => (typeof x === 'string' ? x.trim() : '')
+const array = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
+const object = (x: unknown) => (x && typeof x === 'object' ? x : {}) as Record<string, unknown>
+const objects = (x: unknown) => array(x).map(object)
+function readDebt(x: Record<string, unknown>): Extraction['debt'] {
+  const person = str(x.person), item = str(x.item) || undefined
+  const amount = typeof x.amount === 'number' && x.amount > 0 ? x.amount : undefined
+  if (!person || !(amount || item) || (x.direction !== 'iOwe' && x.direction !== 'owedToMe')) return undefined
+  return { person, direction: x.direction, amount, item, purpose: str(x.purpose) || undefined }
+}
+
 /** What the AI found in a note: `ai` is stored on the note; `tasks` / `dates` go to their own tables (lib/planStore.ts saveFound) */
 export interface Found { ai: Extraction; tasks: ExtractedTask[]; dates: FoundDate[] }
 
@@ -130,13 +143,11 @@ export async function extract(m: Memory): Promise<Found> {
   // here in code: no real quote = it came from the photos = a suggestion. (The AI's own judgment alone was not reliable.)
   const own = [m.text?.trim(), m.transcript?.trim()].filter(Boolean).join('\n\n')
   const photoText = m.photoText?.trim() ?? ''
-  type Item = { quote?: string }
-  type Raw = Omit<Extraction, 'handled' | 'at' | 'tasks' | 'dates'> & { tasks?: Array<ExtractedTask & Item>; dates?: Array<FoundDate & Item> }
   const body = [
     `WRITER'S WORDS (typed or spoken by the writer):\n${own || '(none, only photos)'}`,
     photoText && `TEXT FROM PHOTOS (read from attached screenshots, receipts, papers; NOT the writer's words):\n${photoText}`,
   ].filter(Boolean).join('\n\n')
-  const r = await generateJson<Raw>({
+  const r = await generateJson<Record<string, unknown>>({
     system: 'You organize personal notes for a forgetful person. Notes may be in Filipino, English, or Taglish. Only extract what is actually stated. Never invent.',
     parts: [{
       text: `Today is ${today()}. This note was written on ${format(new Date(m.date + 'T12:00'), 'EEEE, MMMM d, yyyy')}; resolve relative dates against that day.
@@ -160,29 +171,42 @@ ${body}`,
 
   const checkIds = new Set(checkTypes.map((c) => c.id))
   const said = fromWords(own)
-  const tasks = dedupe((r.tasks ?? []).filter((t) => t.text?.trim()).map(({ quote, ...t }) => ({ t, mine: said(quote) })), (x) => x.t.text, (x) => x.t.due, (x, w) => ({ ...x, t: { ...x.t, due: w } }))
-  const dates = dedupe((r.dates ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d.date)).map(({ quote, ...d }) => ({ d, mine: said(quote) })), (x) => x.d.what, (x) => x.d.date, (x, w) => ({ ...x, d: { ...x.d, date: w } }))
+  // Nothing in the answer is taken for granted: an item with a part missing or a date that doesn't exist never costs you the rest
+  const foundTasks = objects(r.tasks).flatMap((x) => {
+    const t: ExtractedTask = { text: str(x.text), owner: x.owner === 'other' ? 'other' : 'me', person: str(x.person) || undefined, due: cleanDate(x.due) }
+    return t.text ? [{ t, mine: said(str(x.quote)) }] : []
+  })
+  // An event needs a real day
+  const foundDates = objects(r.dates).flatMap((x) => {
+    const [what, date] = [str(x.what), cleanDate(x.date)]
+    return what && date ? [{ d: { date, what } as FoundDate, mine: said(str(x.quote)) }] : []
+  })
+  const placement = { item: str(object(r.placement).item), location: str(object(r.placement).location) }
+  const debt = readDebt(object(r.debt))
+  const spot = str(object(r.parking).spot)
+  const tasks = dedupe(foundTasks, (x) => x.t.text, (x) => x.t.due, (x, w) => ({ ...x, t: { ...x.t, due: w } }))
+  const dates = dedupe(foundDates, (x) => x.d.what, (x) => x.d.date, (x, w) => ({ ...x, d: { ...x.d, date: w } }))
   // Photos only, no words: the photos ARE the note, so what they show is created automatically.
   // Words + photos: the words decide; photo things the words don't mention are only suggestions.
   const photoOnly = !own
   const auto = (x: { mine: boolean }) => photoOnly || x.mine
   return {
     ai: {
-      title: r.title?.trim() || undefined,
-      people: [...new Set((r.people ?? []).map((p) => p.trim()).filter(Boolean))],
+      title: str(r.title) || undefined,
+      people: [...new Set(array(r.people).map(str).filter(Boolean))],
       photoTasks: tasks.filter((x) => !auto(x)).map((x) => x.t),
       photoDates: dates.filter((x) => !auto(x)).map((x) => x.d),
-      tags: [...new Set((r.tags ?? []).map((t) => t.toLowerCase().replace(/^#/, '').trim()).filter(Boolean))].slice(0, 4),
+      tags: [...new Set(array(r.tags).map((t) => str(t).toLowerCase().replace(/^#/, '').trim()).filter(Boolean))].slice(0, 4),
       // Never filed from a photo alone
-      placement: !photoOnly && r.placement?.item && r.placement.location ? r.placement : undefined,
-      debt: !photoOnly && r.debt?.person && (r.debt.amount || r.debt.item) ? r.debt : undefined,
-      checks: photoOnly ? [] : [...new Set((r.checks ?? []).filter((id) => checkIds.has(id)))],
-      parking: !photoOnly && r.parking?.spot?.trim() ? { spot: r.parking.spot.trim() } : undefined,
+      placement: !photoOnly && placement.item && placement.location ? placement : undefined,
+      debt: photoOnly ? undefined : debt,
+      checks: photoOnly ? [] : [...new Set(array(r.checks).map(str).filter((id) => checkIds.has(id)))],
+      parking: !photoOnly && spot ? { spot } : undefined,
       handled: [],
       at: Date.now(),
     },
-    tasks: tasks.filter(auto).map((x) => ({ text: x.t.text.trim(), owner: x.t.owner, person: x.t.person, due: x.t.due })),
-    dates: dates.filter(auto).map((x) => ({ date: x.d.date, what: x.d.what.trim() })),
+    tasks: tasks.filter(auto).map((x) => x.t),
+    dates: dates.filter(auto).map((x) => x.d),
   }
 }
 
