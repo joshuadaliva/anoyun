@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { PageHeader } from '../components/ui'
-import { requestPersistence, storageInfo } from '../lib/backup'
+import { storageInfo } from '../lib/backup'
 import { time } from '../lib/format'
 import { toast } from '../store'
 
 /** Temporary (phase 1 of docs/mobile-app-plan.md): checks what only a real phone can answer. Only in the mobile app. */
 const TEST_ID = 1
+/** The plugin's own channel only adds to the notification list. This one also pops up on the screen (importance 4). */
+const CHANNEL = 'reminders'
+const makeChannel = () => LocalNotifications.createChannel({ id: CHANNEL, name: 'Reminders', description: 'Tasks, events and other reminders', importance: 4, visibility: 0, vibration: true })
+const PHONE = navigator.userAgent.match(/Android ([\d.]+)(?:; ([^;)]+?))?(?: Build|;|\))/)
 const BUILD = (import.meta.env.VITE_BUILD as string | undefined) ?? 'on this computer'
 
 const Row = ({ label, value }: { label: string; value: string }) => (
@@ -17,7 +21,7 @@ export default function AppTest() {
   const [kept, setKept] = useState<boolean | null>(null)
   const [allowed, setAllowed] = useState('…')
   const [exact, setExact] = useState('…')
-  const [next, setNext] = useState<number | null>(null)
+  const [last, setLast] = useState('None')
   const [busy, setBusy] = useState(false)
 
   async function refresh() {
@@ -25,8 +29,9 @@ export default function AppTest() {
     try {
       setAllowed((await LocalNotifications.checkPermissions()).display === 'granted' ? 'Yes' : 'Not yet')
       const { notifications } = await LocalNotifications.getPending()
-      const at = notifications.find((n) => n.id === TEST_ID)?.schedule?.at
-      setNext(at ? new Date(at).getTime() : null)
+      const due = new Date(notifications.find((n) => n.id === TEST_ID)?.schedule?.at ?? NaN).getTime()
+      const shown = (await LocalNotifications.getDeliveredNotifications()).notifications.some((n) => n.id === TEST_ID)
+      setLast(shown ? 'Arrived, it’s in your notifications' : Number.isNaN(due) ? 'None' : due > Date.now() ? `Waiting for ${time(due)}` : `Was due ${time(due)}, not in your notifications`)
       setExact((await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted' ? 'Yes' : 'Not yet')
     } catch {
       setExact('Only on a phone')
@@ -40,15 +45,24 @@ export default function AppTest() {
     return () => document.removeEventListener('visibilitychange', back)
   }, [])
 
+  /** minutes = 0: show it right away, without an alarm */
   async function remind(minutes: number) {
     setBusy(true)
     try {
       if ((await LocalNotifications.requestPermissions()).display !== 'granted') return toast('Notifications are off. Turn them on for AnoYun in your phone’s settings.')
+      // Before choosing the time, so minutes spent in the phone's settings don't count
+      if (minutes && (await LocalNotifications.checkExactNotificationSetting()).exact_alarm !== 'granted') await LocalNotifications.changeExactNotificationSetting()
+      await makeChannel()
       const at = new Date(Date.now() + minutes * 60_000)
+      const at12 = time(at.getTime())
       const { warning } = await LocalNotifications.schedule({
-        notifications: [{ id: TEST_ID, title: 'It works!', body: `This test reminder was set for ${time(at.getTime())}.`, schedule: { at, allowWhileIdle: true } }],
+        notifications: [{
+          id: TEST_ID, channelId: CHANNEL, title: 'It works!',
+          body: minutes ? `This test reminder was set for ${at12}.` : 'Your phone can show AnoYun’s notifications.',
+          ...(minutes && { schedule: { at, allowWhileIdle: true } }),
+        }],
       })
-      toast(warning ? `Set for ${time(at.getTime())}, but it may come late: “Alarms & reminders” is off.` : `Set for ${time(at.getTime())}. Close the app now.`, undefined, 6000)
+      if (minutes) toast(warning ? `Set for ${at12}, but it may come late: “Alarms & reminders” is off.` : `Set for ${at12}.`, undefined, 6000)
     } catch (e) {
       toast(`Could not set the reminder: ${(e as Error).message}`, undefined, 8000)
     } finally {
@@ -57,36 +71,30 @@ export default function AppTest() {
     }
   }
 
-  async function protect() {
-    toast(await requestPersistence() ? 'Your notes are protected.' : 'Android said no.')
-    void refresh()
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader title="App test" subtitle="Temporary page for checking the app on your phone" />
 
       <section className="card space-y-3">
         <h2 className="font-bold">Reminder</h2>
-        <p className="muted text-sm">Set one, turn on airplane mode, close the app, then wait.</p>
+        <p className="muted text-sm">Try these from top to bottom. You should see “It works!” each time.</p>
         <Row label="Notifications allowed" value={allowed} />
         <Row label="On-time alarms allowed" value={exact} />
-        <Row label="Waiting to show" value={next ? time(next) : 'None'} />
-        <div className="grid grid-cols-2 gap-2">
-          <button disabled={busy} onClick={() => remind(2)} className="btn-primary">In 2 minutes</button>
-          <button disabled={busy} onClick={() => remind(15)} className="btn-ghost">In 15 minutes</button>
-        </div>
+        <Row label="Last test" value={last} />
+        <button disabled={busy} onClick={() => remind(0)} className="btn-ghost w-full">1. Show one now</button>
+        <button disabled={busy} onClick={() => remind(1)} className="btn-ghost w-full">2. In 1 minute, leave the app open</button>
+        <button disabled={busy} onClick={() => remind(2)} className="btn-primary w-full">3. In 2 minutes, then close the app</button>
       </section>
 
       <section className="card space-y-3">
         <h2 className="font-bold">Your notes</h2>
         <Row label="Protected from auto-delete" value={kept === null ? '…' : kept ? 'Yes' : 'No'} />
-        {kept === false && <button onClick={protect} className="btn-ghost w-full">Ask Android again</button>}
       </section>
 
       <section className="card space-y-3">
         <h2 className="font-bold">This version</h2>
         <Row label="Build" value={BUILD} />
+        <Row label="Phone" value={PHONE ? `${PHONE[2] ?? 'Unknown'}, Android ${PHONE[1]}` : 'Not Android'} />
         <Row label="Browser engine" value={navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? 'Unknown'} />
       </section>
     </div>
