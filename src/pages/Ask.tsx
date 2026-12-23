@@ -114,7 +114,7 @@ export default function Ask() {
               </button>
             )}
           </div>
-          {rec.error && <p className="pb-2 text-center text-sm text-red-600">{rec.error}</p>}
+          {rec.error && <p className="pb-2 text-center text-sm text-red-600 dark:text-red-400">{rec.error}</p>}
         </motion.form>,
         document.body,
       )}

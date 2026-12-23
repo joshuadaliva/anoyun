@@ -14,6 +14,7 @@ import { Banknote, BellPlus, Handshake, Package, Receipt } from 'lucide-react'
 import { IconTile } from '../components/Icon'
 import { DictateButton } from '../components/DictateButton'
 import { parseDebt } from '../lib/parse'
+import { useOnce } from '../lib/once'
 import { payDebt, totalOpen, withBalances } from '../lib/debts'
 import { aiAvailable, AiError } from '../lib/ai'
 import { parseCommand } from '../lib/aiTasks'
@@ -148,8 +149,7 @@ function AddDebt({ open, onClose, defaultDirection }: { open: boolean; onClose: 
     setThinking(false)
   }
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  const save = useOnce(async () => {
     let p = person[0] ? await db.people.get(person[0]) : undefined
     if (!p && newName.trim()) {
       p = { id: uid(), name: newName.trim(), createdAt: Date.now() }
@@ -166,7 +166,7 @@ function AddDebt({ open, onClose, defaultDirection }: { open: boolean; onClose: 
     })
     toast('Saved.')
     onClose()
-  }
+  })
   return (
     <Sheet open={open} onClose={onClose} title="New record">
       <form onSubmit={save} className="space-y-3">
@@ -214,16 +214,15 @@ function AddDebt({ open, onClose, defaultDirection }: { open: boolean; onClose: 
 function DebtSheet({ debt, onClose }: { debt: (Debt & { paid: number; left: number }) | null; onClose: () => void }) {
   const payments = useLiveQuery(async () => (debt ? db.payments.where('debtId').equals(debt.id).sortBy('at') : []), [debt?.id]) ?? []
   const [pay, setPay] = useState('')
-  if (!debt) return null
-
-  async function addPayment(e: React.FormEvent) {
-    e.preventDefault()
+  const addPayment = useOnce(async () => {
     const amt = parseFloat(pay)
-    if (!(amt > 0)) return
-    const r = await payDebt(debt!, amt)
+    if (!debt || !(amt > 0)) return
+    const r = await payDebt(debt, amt)
     setPay('')
     toast(r.full ? 'Fully paid.' : `${peso(r.left)} left.`)
-  }
+  })
+  if (!debt) return null
+
   async function toggleSettled() {
     await db.debts.update(debt!.id, debt!.settled ? { settled: false, settledAt: undefined } : { settled: true, settledAt: Date.now() })
     onClose()

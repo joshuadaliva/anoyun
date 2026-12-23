@@ -19,6 +19,7 @@ import { IconTile } from '../components/Icon'
 import { aiAvailable, AiError } from '../lib/ai'
 import { parseCommand } from '../lib/aiTasks'
 import { placeItem } from '../lib/places'
+import { useOnce } from '../lib/once'
 
 
 export default function Where() {
@@ -113,14 +114,13 @@ function AddPlacement({ open, onClose, names, presetName = '' }: { open: boolean
     }
     setThinking(false)
   }
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  const save = useOnce(async () => {
     if (!name.trim() || !location.trim()) return toast('Fill in what and where.')
     await placeItem(name, location, photos[0])
     toast(`Saved: ${name.trim()} → ${location.trim()}`)
     setName(presetName); setLocation(''); setPhrase(''); setPhotos([])
     onClose()
-  }
+  })
   return (
     <Sheet open={open} onClose={onClose} title={presetName ? `Moved ${presetName}` : 'Where did you put it?'}>
       <form onSubmit={save} className="space-y-3">

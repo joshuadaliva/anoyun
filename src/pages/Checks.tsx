@@ -10,6 +10,7 @@ import { motion } from 'motion/react'
 import { CircleCheckBig } from 'lucide-react'
 import { CHECK_ICONS, checkIcon, checkIconKey } from '../lib/checkIcons'
 import { useFocusParam, useScrollToFocus } from '../lib/focus'
+import { useOnce } from '../lib/once'
 
 
 export default function Checks() {
@@ -130,14 +131,13 @@ function EditCheck({ value, onClose, nextOrder }: { value: CheckType | 'new' | n
     setTarget(existing?.dailyTarget ? String(existing.dailyTarget) : '')
   }
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  const save = useOnce(async () => {
     if (!label.trim()) return
     const dailyTarget = parseInt(target) > 0 ? parseInt(target) : undefined
     if (existing) await db.checkTypes.update(existing.id, { emoji, label: label.trim(), dailyTarget })
     else await db.checkTypes.add({ id: uid(), emoji, label: label.trim(), dailyTarget, order: nextOrder, createdAt: Date.now() })
     onClose()
-  }
+  })
   async function remove() {
     if (!existing) return
     if (!await confirmDelete({ title: `Remove the “${existing.label}” button?`, body: 'It will no longer show in Did I do it.', confirmLabel: 'Remove' })) return

@@ -5,6 +5,7 @@ import type { Fact } from '../types'
 import { FACT_CATEGORIES, SENSITIVE_HINT } from '../lib/constants'
 import { decrypt, encrypt } from '../lib/crypto'
 import { uid } from '../lib/format'
+import { useOnce } from '../lib/once'
 import { PinDialog } from '../components/PinDialog'
 import { Icon } from '../components/Icon'
 import { Empty, Fab, Field, PageHeader, Sheet } from '../components/ui'
@@ -130,13 +131,14 @@ function EditFact({ value, onClose, withKey }: { value: Partial<Fact> | null; on
   function setLabel(label: string) {
     setF((x) => ({ ...x, label, sensitive: touchedSensitive ? x.sensitive : SENSITIVE_HINT.test(label) }))
   }
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  // The same id for every try, so an encrypted one that is still saving is never stored twice
+  const [newId] = useState(uid)
+  const save = useOnce(async () => {
     const label = f.label?.trim()
     const text = f.value?.trim() ?? ''
     if (!label || !text) return toast('Fill in the label and the value.')
     const now = Date.now()
-    const base = { id: f.id ?? uid(), category: f.category ?? 'other', label, createdAt: f.createdAt ?? now, updatedAt: now }
+    const base = { id: f.id ?? newId, category: f.category ?? 'other', label, createdAt: f.createdAt ?? now, updatedAt: now }
     if (f.sensitive) {
       withKey(async (k) => {
         const c = await encrypt(k, text)
@@ -148,7 +150,7 @@ function EditFact({ value, onClose, withKey }: { value: Partial<Fact> | null; on
       await db.facts.put({ ...base, sensitive: false, value: text })
       onClose()
     }
-  }
+  })
   async function remove() {
     const existing = await db.facts.get(f.id!)
     if (!await confirmDelete({ title: `Delete ${existing?.label ?? 'this'}?`, body: 'It will be removed from your saved info.' })) return

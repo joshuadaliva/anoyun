@@ -12,6 +12,7 @@ import { toast, useApp } from '../store'
 import { plansOf, restorable, restorePlan } from '../lib/planStore'
 import { answerPhotoSuggestion, photoSuggestionCount } from '../lib/photoSuggest'
 import { fileOffer } from '../lib/autoFile'
+import { useOnce } from '../lib/once'
 import { DeletePlanButton } from './DeletePlan'
 import { TaskGroup, TaskRow } from './TaskRow'
 import { CalendarDays, Car, Check, CircleCheck, Images, ListTodo, PackageSearch, RefreshCw, RotateCcw, UserPlus, X, HandCoins, type LucideIcon } from 'lucide-react'
@@ -62,15 +63,17 @@ export function AiPanel({ m }: { m: Memory }) {
     const cur = await db.memories.get(m.id)
     if (cur?.ai) await db.memories.update(m.id, { ai: { ...cur.ai, handled: [...cur.ai.handled, key], linked: { ...cur.ai.linked, ...link } } })
   }
-  async function savePlacement() {
-    if (!ai?.placement) return
+  /** Saved a moment ago, and its row is only still on screen */
+  const isHandled = async (key: string) => !!(await db.memories.get(m.id))?.ai?.handled.includes(key)
+  const savePlacement = useOnce(async () => {
+    if (!ai?.placement || await isHandled('placement')) return
     const r = await placeItem(ai.placement.item, ai.placement.location, undefined, m.createdAt)
     await markSaved('placement', { placementId: r.placementId })
     toast(`Saved: ${ai.placement.item} → ${ai.placement.location}`)
-  }
-  async function saveDebt() {
+  })
+  const saveDebt = useOnce(async () => {
     const d = ai?.debt
-    if (!d) return
+    if (!d || await isHandled('debt')) return
     const p = await personId(d.person)
     const id = uid()
     await db.debts.add({
@@ -79,7 +82,7 @@ export function AiPanel({ m }: { m: Memory }) {
     })
     await markSaved('debt', { debtId: id })
     toast('Added to Debts & loans.')
-  }
+  })
 
   async function runNow(kind: 'transcribe' | 'photos' | 'extract') {
     if (!(await aiAvailable())) return toast('Needs internet and a Gemini key (Settings).')

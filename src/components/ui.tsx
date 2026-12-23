@@ -8,6 +8,7 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { RingsEmpty } from './Rings'
 import type { Media } from '../lib/media'
 import { useBack } from '../lib/back'
+import { useClosing } from '../lib/once'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 34 } as const
 
@@ -77,11 +78,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     }
   }
   useBack(open, onClose)
+  const closing = useClosing(open)
   // Portaled to <body>: page transitions use transforms, which would trap position:fixed
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal aria-label={title}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal aria-label={title} {...closing}>
           <motion.div className="absolute inset-0 bg-stone-950/40" onClick={onClose}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
           <motion.div ref={panel} tabIndex={-1} onKeyDown={keepTabInside}

@@ -10,6 +10,7 @@ import { getCheckinPrefs, readyAt } from '../lib/checkin'
 import { PersonPicker } from './PersonPicker'
 import { spring } from './ui'
 import { useBack } from '../lib/back'
+import { useClosing } from '../lib/once'
 
 /** Pieces shared by the New screen and the Edit screen (same rows, pills and pickers on both). */
 
@@ -154,10 +155,11 @@ export function LeaveDialog({ open, title = 'Save your changes?', body = 'You ch
   open: boolean; title?: string; body?: string; saveLabel?: string; discardLabel?: string; onSave: () => void; onDiscard: () => void; onStay: () => void
 }) {
   useBack(open, onStay)
+  const closing = useClosing(open)
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-6" role="alertdialog" aria-modal aria-labelledby="leave-title">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-6" role="alertdialog" aria-modal aria-labelledby="leave-title" {...closing}>
           <motion.div className="absolute inset-0 bg-stone-950/50" onClick={onStay}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
           <motion.div initial={{ opacity: 0, scale: 0.92, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}

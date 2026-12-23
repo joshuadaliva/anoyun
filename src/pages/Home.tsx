@@ -525,7 +525,7 @@ function AskPane({ a, active }: { a: ReturnType<typeof useAsk>; active: boolean 
         ) : (
           <><p className="font-bold">Tap to ask</p><p className="muted text-[13px]">Ask about anything you saved. Your chats are kept in Conversations.</p></>
         )}
-        {a.rec.error && <p className="mt-1 text-sm text-red-600">{a.rec.error}</p>}
+        {a.rec.error && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{a.rec.error}</p>}
       </div>
 
       <SmoothHeight>

@@ -7,6 +7,7 @@ import { CONTACT } from '../lib/constants'
 /**
  * Privacy Policy, Terms of Use and Help. Plain words, and only what the app really does.
  * When something new leaves the phone (another service, more data to the AI), change the Privacy page and UPDATED.
+ * The download page has copies of Privacy and Terms: after a change, run npm run site:pages.
  */
 const UPDATED = 'December 22, 2026'
 const GEMINI_TERMS = 'https://ai.google.dev/gemini-api/terms'

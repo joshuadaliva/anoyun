@@ -22,7 +22,7 @@ import type { Todo } from '../lib/todos'
 import { useFocusParam, useScrollToFocus } from '../lib/focus'
 
 function Heading({ title, n }: { title: string; n: number }) {
-  return <h2 className={`text-xl font-bold tracking-tight ${title === 'Overdue' ? 'text-red-600' : ''}`}>{title} <span className="text-xs font-medium text-stone-600 dark:text-stone-400">· {n}</span></h2>
+  return <h2 className={`text-xl font-bold tracking-tight ${title === 'Overdue' ? 'text-red-600 dark:text-red-400' : ''}`}>{title} <span className="text-xs font-medium text-stone-600 dark:text-stone-400">· {n}</span></h2>
 }
 
 /** Tasks: things to do and check off. `compact` = inside the Timeline filter (smaller progress card). */

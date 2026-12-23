@@ -282,7 +282,7 @@ function Shortcuts({ tasks, events }: { tasks?: Awaited<ReturnType<typeof allTas
         <ListTodo className="h-5 w-5 text-orange-500" strokeWidth={2} />
         <span>
           <span className="block text-sm font-semibold leading-tight">Tasks</span>
-          <span className={`mt-0.5 block truncate text-[11px] ${tasks?.overdue ? 'font-semibold text-red-600' : 'text-stone-500'}`}>{tasksHint}</span>
+          <span className={`mt-0.5 block truncate text-[11px] ${tasks?.overdue ? 'font-semibold text-red-600 dark:text-red-400' : 'text-stone-500'}`}>{tasksHint}</span>
         </span>
       </Link>
       <Link to="/events" className={card}>

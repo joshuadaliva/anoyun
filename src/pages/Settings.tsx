@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { App as Phone } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { db, setSetting } from '../db'
 import { BackupSetting } from '../components/BackupSetting'
@@ -89,7 +91,7 @@ export default function Settings() {
             {!key.trim() ? (savedKey ? 'Key removed' : 'No key yet') : key.trim() === (savedKey ?? '').trim() ? 'Saved on this device' : 'Saving…'}
           </span>
         </div>
-        {result && <p className={`text-sm font-medium ${result.ok ? 'text-stone-700 dark:text-stone-300' : 'text-red-600'}`}>{result.message}</p>}
+        {result && <p className={`text-sm font-medium ${result.ok ? 'text-stone-700 dark:text-stone-300' : 'text-red-600 dark:text-red-400'}`}>{result.message}</p>}
         <p className="muted text-xs">The AI sends what you save to Google. On the free plan, Google may use it to improve its products. <Link to="/privacy" className="font-semibold underline">See what is sent</Link></p>
         <AiSettings hasKey={!!savedKey?.trim()} />
         <p className="muted text-xs">Tip: create a separate key just for this app in <a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>, so it's easy to replace.</p>
@@ -163,7 +165,7 @@ export default function Settings() {
         </button>
       </section>
 
-      <p className="muted pb-4 text-center text-xs">AnoYun · v0.3</p>
+      <AppVersion />
 
       <Sheet open={wipe} onClose={() => setWipe(false)} title="Delete everything?">
         <p className="mb-3">All memories, people, facts, and settings on this device will be erased. This cannot be undone. Backups in your Documents folder stay.</p>
@@ -172,6 +174,13 @@ export default function Settings() {
       </Sheet>
     </div>
   )
+}
+
+/** The installed app's own number (the build), so you can tell if an update went in */
+function AppVersion() {
+  const [version, setVersion] = useState('')
+  useEffect(() => { if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('App')) void Phone.getInfo().then((i) => setVersion(i.version), () => {}) }, [])
+  return <p className="muted pb-4 text-center text-xs">AnoYun{version && ` · version ${version}`}</p>
 }
 
 const INFO = [

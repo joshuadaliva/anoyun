@@ -1,7 +1,7 @@
 # AnoYun mobile app: plan
 
 Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
-**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) works, and the website notes are in AnoYun Dev with matching counts. Phase 2D (Dexie and the website parts removed) is done in code and checked in AnoYun Dev. Still to do: check the normal app's new APK, restore the notes there, and restore once after uninstalling. Phase 3 (reminders) is written and tested in AnoYun Dev. Its Android part needs a new APK, then the restart check (an earlier restart test ran on an older APK, so it doesn't count). Phase 4 (phone features) is written. Sharing, the camera, the keyboard, the status bar and closing panels are checked in AnoYun Dev. The Back button, Dictate, Read aloud and the icon shortcuts need the same new APK. Next is phase 5 or the download page.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) works, and the website notes are in AnoYun Dev with matching counts. Phase 2D (Dexie and the website parts removed) is done in code and checked in AnoYun Dev. Still to do: check the normal app's new APK, restore the notes there, and restore once after uninstalling. Phase 3 (reminders) works in AnoYun Dev. A reminder set before a real phone restart came on time on build 9, with the app closed. Its last check is still to do: a reminder missed while the phone was off. Phase 4 (phone features) is done: the user tested the Back button, Dictate, Read aloud, icon shortcuts, sharing and the Offline label on build 9. Final test on 2026-12-23: every page, add/edit/delete/undo, backup and restore, Delete all data (computer only), reminders, saving offline and closing the app all passed. It found one bug, now fixed: a double tap on Save stored a debt, item, person, fact or check button twice (`src/lib/once.ts`). The fixes need a new APK. Still to check by the user: a reminder missed while the phone was off, the notes and AI in the normal app, and a fresh install. Next is phase 5 or the download page.
 
 ## Decisions
 
@@ -179,6 +179,28 @@ The website stops being the app and becomes one page that explains AnoYun and le
 
 **Done when:** the page works on a phone and a computer, the button downloads the newest APK, an old website copy switches
 to the new page, and its notes can still be exported.
+
+**Built on 2026-12-23, not live yet.** It's in `website/`: plain HTML, CSS and JavaScript, with nothing to build. The user prefers the calm first design: plain background, straight phones, orange only for what matters. A busier redesign was tried and dropped, keeping its sorting demo, download card with QR code and 3 install steps.
+- Tested against a copy of the real website (anoyun.vercel.app): the old copy in the browser removes itself and shows the
+  new page, about 7 seconds after opening. 1,200 old notes, two photos and a recording were saved to a file and restored in the app with
+  nothing changed. `tests/website.test.ts` keeps checking that the app can read that file
+- Not tested yet: the release step on GitHub, the real download, Vercel's own settings, and an iPhone (for old notes)
+- `privacy.html` and `terms.html` are made from the app's own text. After changing `src/pages/Info.tsx`: `npm run site:pages`
+
+Going live, in this order (after two weeks of daily use without losing anything):
+1. Remove the App test page from the app
+2. Publish the app: push a tag that starts with `v` (`git tag v1`, then `git push origin v1`). GitHub builds it and puts
+   `AnoYun.apk` on the Releases page. The page's button says "Not ready to download yet" until this is done
+3. Save your own website notes to a file one last time
+4. In Vercel, in the website's project: set Root Directory to `website` and the production branch to `mobile-app`, then
+   deploy. **The address has to stay anoyun.vercel.app**, or the old notes can't be read
+5. Open the site on a phone that used the old website, and check that the new page appears and finds the notes
+6. Change the install part of README.md to point to the page
+
+To undo it: in Vercel, bring back the deployment from before (Instant Rollback). The notes in people's browsers stay either way.
+
+Google will require apps from outside the Play Store to come from a verified developer. It was set to begin in four countries in
+September 2026 (not the Philippines) and is planned for the rest of the world from 2027. Check this before sharing the page widely.
 
 ### Phase 3: Reminders (medium)
 - Tasks and events with a time, the daily check-in, parking (10 minutes before), debts with a due date

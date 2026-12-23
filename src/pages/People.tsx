@@ -7,6 +7,7 @@ import { birthdaySoon } from '../lib/birthday'
 import { Empty, Fab, PageHeader, Photo, Reveal, Sheet } from '../components/ui'
 import { Cake, UsersRound } from 'lucide-react'
 import type { Media } from '../lib/media'
+import { useOnce } from '../lib/once'
 
 export function Avatar({ name, photo, size = 'h-11 w-11 text-base' }: { name: string; photo?: Media; size?: string }) {
   if (photo) return <Photo blob={photo} className={`${size} shrink-0 rounded-full`} />
@@ -32,15 +33,14 @@ export default function People() {
   })
   const shown = (people ?? []).filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()))
 
-  async function add(e: React.FormEvent) {
-    e.preventDefault()
+  const add = useOnce(async () => {
     if (!name.trim()) return
     const id = uid()
     await db.people.add({ id, name: name.trim(), createdAt: Date.now() })
     setName('')
     setAdding(false)
     nav(`/people/${id}`)
-  }
+  })
 
   return (
     <div>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AnoYun: remember the little things</title>
+    <meta name="description" content="A free memory app for Android. Say it once, and ask for it later. Works offline, and your notes stay on your phone." />
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12100e" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://anoyun.vercel.app/" />
+    <meta property="og:title" content="AnoYun: remember the little things" />
+    <meta property="og:description" content="A free memory app for Android. Say it once, and ask for it later." />
+    <meta property="og:image" content="https://anoyun.vercel.app/img/share.jpg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+
+    <!-- Shown by app.js, only in a browser that still has notes from the old website -->
+    <p class="old-notes-bar" id="old-notes-bar" hidden>
+      <span>You have notes from the old AnoYun website in this browser.</span>
+      <a href="/old-notes">Save them to a file</a>
+    </p>
+
+    <header class="top wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="36" height="36" /> AnoYun</a>
+      <nav aria-label="Page">
+        <a href="#install">Install</a>
+        <a href="#questions">Questions</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap">
+        <div class="hero-text">
+          <h1>Ano nga ba <span>yun?</span></h1>
+          <p class="lead">Where you left the keys. Who borrowed ₱300. What you promised Mark. Tell AnoYun once, and just ask when you forget.</p>
+          <a class="download" data-download href="https://github.com/joshuadaliva/anoyun/releases/latest/download/AnoYun.apk">Download for Android</a>
+          <p class="small">Free. For Android 8 or newer.</p>
+          <p class="device-note" id="device-note" hidden></p>
+        </div>
+        <figure class="phone"><img src="/img/ask.webp" width="780" height="1688" fetchpriority="high" alt="The Ask screen. Question: Saan ko nilagay ang passport? Answer: Nasa asul na bag, sa closet." /></figure>
+      </section>
+
+      <section class="what">
+        <div class="wrap">
+          <h2>What is <span class="keep">Ano nga ba yun?</span></h2>
+          <div>
+            <p>It’s what Filipinos say when something is right at the edge of their memory: “What was that again?” AnoYun is an app for that moment.</p>
+            <p>You talk or type, in Filipino, English or Taglish. It keeps what you said on your phone and finds it again when you need it. It also reminds you about the things you said you’d do.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap save">
+        <figure class="phone"><img src="/img/home.webp" width="780" height="1688" loading="lazy" alt="The Home screen, with one big microphone button" /></figure>
+        <div>
+          <h2>Tap, talk, done</h2>
+          <p>The microphone is the first thing you see. Tap it and say it the way you’d tell a friend. No signal? It still saves.</p>
+          <p>Not in the mood to talk? Swipe to type instead, or add a task, an event or a debt yourself.</p>
+        </div>
+      </section>
+
+      <section class="sort">
+        <div class="wrap">
+          <h2>Say it once. It sorts itself.</h2>
+          <p class="lead">Pick something you might say, and see what AnoYun makes of it.</p>
+          <fieldset>
+            <legend class="hidden-text">Things you might say</legend>
+            <div class="says">
+              <input type="radio" name="say" id="say1" checked /><label for="say1" lang="fil">“Inutang ni Ana ang 300 para sa lunch. Ise-send ko kay Mark ang slides bukas.”</label>
+              <input type="radio" name="say" id="say2" /><label for="say2" lang="fil">“Nilagay ko ang passport sa asul na bag, sa closet.”</label>
+              <input type="radio" name="say" id="say3" /><label for="say3" lang="fil">“Birthday ni Lola Nena sa Sabado, 6 PM. Bumili ng cake.”</label>
+            </div>
+            <div class="found" aria-live="polite">
+              <div class="for1">
+                <div class="note"><svg class="i" aria-hidden="true"><use href="/icons.svg#hand-coins" /></svg><p><small>Debt</small><b>Ana owes you ₱300</b><span>Lunch</span></p></div>
+                <div class="note"><svg class="i" aria-hidden="true"><use href="/icons.svg#square-check-big" /></svg><p><small>Task</small><b>Send the slides to Mark</b><span>Tomorrow</span></p></div>
+              </div>
+              <div class="for2">
+                <div class="note"><svg class="i" aria-hidden="true"><use href="/icons.svg#box" /></svg><p><small>Where you put it</small><b>Passport</b><span>Blue bag, closet</span></p></div>
+              </div>
+              <div class="for3">
+                <div class="note"><svg class="i" aria-hidden="true"><use href="/icons.svg#calendar" /></svg><p><small>Event</small><b>Lola Nena’s birthday</b><span>Saturday, 6:00 PM</span></p></div>
+                <div class="note"><svg class="i" aria-hidden="true"><use href="/icons.svg#square-check-big" /></svg><p><small>Task</small><b>Buy a cake</b><span>No date yet</span></p></div>
+              </div>
+            </div>
+          </fieldset>
+          <p class="small">These are examples. In the app, sorting uses AI with your own Gemini key, and you check each one before you save it. Without a key, you can add them yourself.</p>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <h2>What you can ask it</h2>
+        <ul class="asks">
+          <li>
+            <p class="bubble" lang="fil">Nasaan ang spare key?</p>
+            <p>Save where you put something. When you move it, the old places stay in its history.</p>
+            <figure class="phone crop"><img src="/img/where.webp" width="780" height="1688" loading="lazy" alt="A list of things and where they are, such as Passport, blue bag, closet" /></figure>
+          </li>
+          <li>
+            <p class="bubble" lang="fil">Sino ang may utang sa akin?</p>
+            <p>Money and borrowed things, both ways, with part payments and due dates.</p>
+            <figure class="phone crop"><img src="/img/debts.webp" width="780" height="1688" loading="lazy" alt="The Debts screen: 1,300 pesos owed to you, 250 pesos you owe" /></figure>
+          </li>
+          <li>
+            <p class="bubble">Did I turn off the stove?</p>
+            <p>Tap a button when you do it. Later, see the exact time you did.</p>
+            <figure class="phone crop"><img src="/img/checks.webp" width="780" height="1688" loading="lazy" alt="Check buttons for Medicine, Door locked, Stove off and Fed the dog, with the last time for each" /></figure>
+          </li>
+          <li>
+            <p class="bubble">What do I still have to do?</p>
+            <p>Tasks and events remind you on time, even offline and with the app closed.</p>
+            <figure class="phone crop"><img src="/img/tasks.webp" width="780" height="1688" loading="lazy" alt="The Tasks screen, grouped into Today, Tomorrow and This week" /></figure>
+          </li>
+        </ul>
+      </section>
+
+      <section class="wrap video">
+        <h2>See it in a minute</h2>
+        <video controls preload="none" playsinline poster="/video/poster.webp" width="1280" height="720" src="/video/anoyun.mp4" aria-label="Video tour of AnoYun, 58 seconds, with sound"></video>
+      </section>
+
+      <section class="private">
+        <div class="wrap">
+          <h2>Your notes stay with you</h2>
+          <dl>
+            <div><dt>No account</dt><dd>Nothing to sign up for. Your notes are saved on your phone, and we never see them.</dd></div>
+            <div><dt>Works offline</dt><dd>Saving, searching and reminders need no internet.</dd></div>
+            <div><dt>The AI is your choice</dt><dd>It’s off until you add your own Google Gemini key. When it’s on, what you save is sent to Google so the AI can read it.</dd></div>
+            <div><dt>A lock for IDs and passwords</dt><dd>Mark a fact as sensitive and it’s encrypted with your PIN. It is never sent to the AI.</dd></div>
+          </dl>
+          <p><a href="/privacy">Read the Privacy Policy</a></p>
+        </div>
+      </section>
+
+      <section class="wrap install" id="install">
+        <h2>Get AnoYun</h2>
+        <div class="get-card">
+          <img src="/icon.svg" alt="" width="104" height="104" loading="lazy" />
+          <div>
+            <p class="get-name">AnoYun for Android</p>
+            <p class="get-facts"><span id="v-version" hidden></span><span id="v-size" hidden></span><span>Android 8 or newer</span><span id="v-date" hidden></span></p>
+            <a class="download" data-download href="https://github.com/joshuadaliva/anoyun/releases/latest/download/AnoYun.apk">Download for Android</a>
+          </div>
+          <figure class="qr"><img src="/img/qr.svg" width="148" height="148" loading="lazy" alt="QR code for anoyun.vercel.app" /><figcaption>On a computer? Scan this with your Android phone.</figcaption></figure>
+        </div>
+        <ol>
+          <li><b>Save the file</b><p>Tap Download on your phone. AnoYun isn’t in the Play Store, so the browser may warn you about the file. Choose to download it anyway.</p></li>
+          <li><b>Allow the install</b><p>Open the file from the download notification or your Downloads. The first time, turn on “Allow from this source”, then go back.</p></li>
+          <li><b>Install and open</b><p>Tap Install. If Play Protect offers to scan the app, let it. Then open AnoYun and allow notifications, so reminders can reach you.</p></li>
+        </ol>
+        <p class="small">The words can differ a little on each phone. You can turn “Allow from this source” off again afterwards.</p>
+      </section>
+
+      <section class="wrap questions" id="questions">
+        <h2>Questions</h2>
+        <div>
+          <details><summary>Is it free?</summary><p>Yes. There are no ads and nothing to buy.</p></details>
+          <details><summary>Does it work without internet?</summary><p>Yes. Saving, searching and reminders all work offline. Only the AI, the parking map and some voices need the internet.</p></details>
+          <details><summary>Where are my notes kept?</summary><p>Only on your phone. If you lose the phone or uninstall the app, they’re gone unless you have a backup. The app makes one in your Documents folder once a week. Now and then, send a copy to somewhere else, like Google Drive.</p></details>
+          <details>
+            <summary>Do I need a Gemini key?</summary>
+            <p>No. You need one only for the AI: turning voice notes into text, sorting them, and Ask. You make the key yourself in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> and paste it in the app’s Settings. You must be 18 or older.</p>
+            <p>Google has a free plan. On that plan, Google may use what you send to improve its products, and people may review some of it. The <a href="/privacy">Privacy Policy</a> has the details.</p>
+          </details>
+          <details><summary>How do I update it?</summary><p>Come back to this page, download the new version, and install it over the one you have. Your notes stay. Don’t uninstall the old one first, because that deletes them.</p></details>
+          <details><summary>Is there an iPhone version?</summary><p>Not now. AnoYun is only for Android.</p></details>
+          <details><summary>I used AnoYun on this website. Where are my notes?</summary><p>They’re still in the browser you used. Open <a href="/old-notes">the old notes page</a> in that same browser to save them to a file, then restore that file in the app.</p></details>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="wrap">
+      <p><span class="brand"><img src="/icon.svg" alt="" width="28" height="28" /> AnoYun</span> <span>Made by Joshua Daliva</span></p>
+      <nav aria-label="More">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/old-notes">Old website notes</a>
+        <a href="https://github.com/joshuadaliva/anoyun">Code on GitHub</a>
+      </nav>
+    </footer>
+  </body>
+</html>

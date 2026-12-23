@@ -1,11 +1,13 @@
 # Builds the Android app (an APK you can install) each time the mobile-app branch is pushed.
+# Pushing a tag that starts with "v" (git tag v1, then git push origin v1) also puts the app on the download page.
 # Needs two repository secrets: see signing/READ-ME-FIRST.txt on the computer that made the key.
 name: Android app
 
 on:
   push:
     branches: [mobile-app]
-    paths-ignore: ['docs/**', '**.md']
+    tags: ['v*']
+    paths-ignore: ['docs/**', '**.md', 'website/**']
   workflow_dispatch:
 
 permissions:
@@ -87,3 +89,26 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+
+  # The website's Download button always gets AnoYun.apk from the newest release. AnoYun Dev is never published.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: AnoYun-${{ github.run_number }}.apk
+
+      - name: Publish the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: 0.1.${{ github.run_number }}
+        run: |
+          mv "AnoYun-$GITHUB_RUN_NUMBER.apk" AnoYun.apk
+          gh release create "$TAG" AnoYun.apk --verify-tag --latest --title "AnoYun $VERSION" --notes "Install AnoYun.apk on your Android phone. If you already have AnoYun, install it over the old one: your notes stay. Don't uninstall the old one first."

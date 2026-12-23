@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { db } from '../db'
 import { uid } from '../lib/format'
+import { useOnce } from '../lib/once'
 
 /** Pick people from the list, or add a new one by typing a name. */
 export function PersonPicker({ value, onChange, single = false }: { value: string[]; onChange: (ids: string[]) => void; single?: boolean }) {
@@ -15,14 +16,14 @@ export function PersonPicker({ value, onChange, single = false }: { value: strin
     if (single) return onChange(value[0] === id ? [] : [id])
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
   }
-  async function add() {
+  const add = useOnce(async () => {
     const name = q.trim()
     if (!name) return
     const id = uid()
     await db.people.add({ id, name, createdAt: Date.now() })
     onChange(single ? [id] : [...value, id])
     setQ('')
-  }
+  })
   return (
     <div>
       <input className="input" placeholder="Type a name…" value={q} onChange={(e) => setQ(e.target.value)}

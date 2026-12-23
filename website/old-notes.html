@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Notes from the old website · AnoYun</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/old-notes.js"></script>
+  </head>
+  <body>
+    <header class="top wrap"><a class="brand" href="/"><img src="/icon.svg" alt="" width="36" height="36" /> AnoYun</a></header>
+    <main class="wrap page">
+      <h1>Notes from the old website</h1>
+      <p class="lead">AnoYun used to run on this website. Its notes were saved in your browser, and this page can put them in a file for the app.</p>
+
+      <section class="panel" aria-live="polite">
+        <p id="state">Looking for notes in this browser…</p>
+        <button class="download" id="save" type="button" hidden>Save my notes to a file</button>
+        <progress id="progress" max="1" value="0" hidden aria-label="Saving"></progress>
+        <p id="result" hidden></p>
+      </section>
+      <noscript><p>This page needs JavaScript to read your notes.</p></noscript>
+
+      <h2>Then move them to the app</h2>
+      <ol>
+        <li><b><a href="/#install">Install AnoYun</a></b> on your Android phone.</li>
+        <li><b>Get the file onto that phone.</b> If you saved it there, it’s in your Downloads. If not, send it through Google Drive or email.</li>
+        <li><b>Restore it.</b> In the app, open Settings, then Backup, tap Restore and pick the file. This replaces what is already in the app, so do it before you add new notes.</li>
+        <li><b>Add your Gemini key again</b> if you use the AI. It’s never in the file.</li>
+      </ol>
+      <h2>Good to know</h2>
+      <ul>
+        <li>This works only in the browser you used before, on the same device. If you had AnoYun on your home screen, open it from there.</li>
+        <li>Your notes are not uploaded. The file is made on your device.</li>
+        <li>Anyone who gets the file can read your notes, except facts locked with your PIN. Keep it somewhere safe.</li>
+        <li>Saving the file doesn’t delete anything from this browser. Clearing your browsing data does.</li>
+      </ul>
+    </main>
+    <footer class="wrap"><nav aria-label="More"><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+  </body>
+</html>

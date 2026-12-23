@@ -61,7 +61,7 @@ export function BackupSetting() {
       <p className="muted">Your notes are only on this phone. A backup goes to your phone's <b>Documents</b> folder, so it stays even if you remove the app. The app also makes one by itself once a week and keeps the last 3.</p>
       <p className="muted">If the phone is lost, those are lost too, so send a copy to Google Drive now and then.</p>
       <p className="text-sm">Last backup: <b>{last ? ago(last) : 'never'}</b></p>
-      {failed && <p className="text-sm font-medium text-red-600">The automatic backup didn't work: {failed}</p>}
+      {failed && <p className="text-sm font-medium text-red-600 dark:text-red-400">The automatic backup didn't work: {failed}</p>}
       <div className="grid grid-cols-2 gap-2">
         <button onClick={backUp} disabled={saving !== null} className="btn-primary"><Download className="h-4 w-4" /> {saving === null ? 'Back up now' : `Saving ${percent(saving)}`}</button>
         <button onClick={() => picker.current?.click()} disabled={saving !== null} className="btn-ghost"><Upload className="h-4 w-4" /> Restore</button>
@@ -72,7 +72,7 @@ export function BackupSetting() {
 
       <Sheet open={!!saved} onClose={() => setSaved(null)} title="Backup saved">
         <p className="break-words">It's in <b>{saved?.folder}</b> ({size(saved?.size ?? 0)}):<br />{saved?.name}</p>
-        {!!saved?.missing && <p className="mt-2 text-sm font-medium text-red-600">{saved.missing} photo{saved.missing > 1 ? 's or recordings' : ' or recording'} could not be read and {saved.missing > 1 ? 'are' : 'is'} not in it.</p>}
+        {!!saved?.missing && <p className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">{saved.missing} photo{saved.missing > 1 ? 's or recordings' : ' or recording'} could not be read and {saved.missing > 1 ? 'are' : 'is'} not in it.</p>}
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button onClick={() => setSaved(null)} className="btn-ghost">Done</button>
           {canShare && <button onClick={send} className="btn-primary"><Share2 className="h-4 w-4" /> Send a copy</button>}
@@ -81,7 +81,7 @@ export function BackupSetting() {
 
       <Sheet open={!!file} onClose={() => { if (restoring === null) setFile(null) }} title="Restore backup?">
         <p className="mb-4 break-words">This <b>replaces everything in the app now</b> with what's in <b>{file?.name}</b>. If you're unsure, make a backup first.</p>
-        {problem && <p className="mb-4 text-sm font-medium text-red-600" role="alert">{problem}</p>}
+        {problem && <p className="mb-4 text-sm font-medium text-red-600 dark:text-red-400" role="alert">{problem}</p>}
         {restoring !== null && <p className="muted mb-4 text-sm">Keep the app open until it's done.</p>}
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => setFile(null)} disabled={restoring !== null} className="btn-ghost">Cancel</button>
