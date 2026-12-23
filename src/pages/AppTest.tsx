@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
+import { registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { PageHeader } from '../components/ui'
 import { storageInfo } from '../lib/backup'
-import { time } from '../lib/format'
 import { toast } from '../store'
 
 /** Temporary (phase 1 of docs/mobile-app-plan.md): checks what only a real phone can answer. Only in the mobile app. */
 const TEST_ID = 1
+/** Our own Android code (AlarmClockPlugin.java): moves a scheduled reminder to the timer that phones don't hold back */
+const AlarmClock = registerPlugin<{ use(o: { id: number; at: number }): Promise<{ used: boolean }> }>('AlarmClock')
+/** With seconds, to see exactly how late one is */
+const exactTime = (ts: number) => new Date(ts).toLocaleTimeString('en-US')
 /** The plugin's own channel only adds to the notification list. This one also pops up on the screen (importance 4). */
 const CHANNEL = 'reminders'
 const makeChannel = () => LocalNotifications.createChannel({ id: CHANNEL, name: 'Reminders', description: 'Tasks, events and other reminders', importance: 4, visibility: 0, vibration: true })
@@ -31,7 +35,7 @@ export default function AppTest() {
       const { notifications } = await LocalNotifications.getPending()
       const due = new Date(notifications.find((n) => n.id === TEST_ID)?.schedule?.at ?? NaN).getTime()
       const shown = (await LocalNotifications.getDeliveredNotifications()).notifications.some((n) => n.id === TEST_ID)
-      setLast(shown ? 'Arrived, it’s in your notifications' : Number.isNaN(due) ? 'None' : due > Date.now() ? `Waiting for ${time(due)}` : `Was due ${time(due)}, not in your notifications`)
+      setLast(shown ? 'Arrived, it’s in your notifications' : Number.isNaN(due) ? 'None' : due > Date.now() ? `Waiting for ${exactTime(due)}` : `Was due ${exactTime(due)}, not in your notifications`)
       setExact((await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted' ? 'Yes' : 'Not yet')
     } catch {
       setExact('Only on a phone')
@@ -54,15 +58,17 @@ export default function AppTest() {
       if (minutes && (await LocalNotifications.checkExactNotificationSetting()).exact_alarm !== 'granted') await LocalNotifications.changeExactNotificationSetting()
       await makeChannel()
       const at = new Date(Date.now() + minutes * 60_000)
-      const at12 = time(at.getTime())
-      const { warning } = await LocalNotifications.schedule({
+      const at12 = exactTime(at.getTime())
+      await LocalNotifications.schedule({
         notifications: [{
           id: TEST_ID, channelId: CHANNEL, title: 'It works!',
           body: minutes ? `This test reminder was set for ${at12}.` : 'Your phone can show AnoYun’s notifications.',
           ...(minutes && { schedule: { at, allowWhileIdle: true } }),
         }],
       })
-      if (minutes) toast(warning ? `Set for ${at12}, but it may come late: “Alarms & reminders” is off.` : `Set for ${at12}.`, undefined, 6000)
+      if (!minutes) return
+      const { used } = await AlarmClock.use({ id: TEST_ID, at: at.getTime() })
+      toast(used ? `Set for ${at12} with the alarm clock timer.` : `Set for ${at12}, but it may come late: the alarm clock timer was not used.`, undefined, 6000)
     } catch (e) {
       toast(`Could not set the reminder: ${(e as Error).message}`, undefined, 8000)
     } finally {

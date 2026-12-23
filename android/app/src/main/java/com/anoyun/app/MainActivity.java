@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Before super: that is where the plugins are loaded
+        registerPlugin(AlarmClockPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
