@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { db, setSetting } from '../db'
-import { BACKUP_READY, exportBackup, importBackup, NO_BACKUP_YET } from '../lib/backup'
+import { BackupSetting } from '../components/BackupSetting'
 import { testGeminiKey } from '../lib/gemini'
-import { ago } from '../lib/format'
 import { Icon } from '../components/Icon'
 import { Field, PageHeader, Sheet } from '../components/ui'
 import { toast, useApp } from '../store'
@@ -30,7 +29,6 @@ const softBtn = 'mt-3 flex w-full items-center justify-center gap-2 rounded-2xl 
 export default function Settings() {
   const savedKey = useLiveQuery(() => db.settings.get('geminiApiKey'))?.value as string | undefined
   const lang = (useLiveQuery(() => db.settings.get('dictationLang'))?.value as string | undefined) ?? 'fil-PH'
-  const lastBackup = useLiveQuery(() => db.settings.get('lastBackupAt'))?.value as number | undefined
   const setVaultKey = useApp((s) => s.setVaultKey)
   const vaultKey = useApp((s) => s.vaultKey)
 
@@ -38,10 +36,8 @@ export default function Settings() {
   const [show, setShow] = useState(false)
   const [testing, setTesting] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
-  const [pendingImport, setPendingImport] = useState<File | null>(null)
   const [wipe, setWipe] = useState(false)
   const [wipeText, setWipeText] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
   const standalone = matchMedia('(display-mode: standalone)').matches
 
   const loaded = useRef(false)
@@ -67,17 +63,6 @@ export default function Settings() {
     setTesting(true)
     setResult(await testGeminiKey(key))
     setTesting(false)
-  }
-  async function doImport() {
-    if (!pendingImport) return
-    try {
-      await importBackup(pendingImport)
-      setVaultKey(null)
-      toast('Backup restored.')
-    } catch (e) {
-      toast(`Could not import: ${(e as Error).message}`)
-    }
-    setPendingImport(null)
   }
   async function doWipe() {
     await db.delete()
@@ -128,16 +113,7 @@ export default function Settings() {
 
       <CheckinSetting />
 
-      <section className="card space-y-3">
-        <h2 className="font-bold">Backup</h2>
-        <p className="muted">Everything lives only on this device. Export a backup regularly and keep it somewhere safe (Google Drive, email to yourself…). Your API key is never included.</p>
-        <p className="text-sm">Last backup: <b>{lastBackup ? ago(lastBackup) : 'never'}</b></p>
-        <div className="grid grid-cols-2 gap-2">
-          <button onClick={async () => { if (!BACKUP_READY) return toast(NO_BACKUP_YET); await exportBackup(); toast('Backup downloaded.') }} className="btn-primary"><Icon name="download" className="h-4 w-4" /> Export</button>
-          <button onClick={() => (BACKUP_READY ? fileRef.current?.click() : toast(NO_BACKUP_YET))} className="btn-ghost"><Icon name="upload" className="h-4 w-4" /> Import</button>
-        </div>
-        <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { setPendingImport(e.target.files?.[0] ?? null); e.target.value = '' }} />
-      </section>
+      <BackupSetting />
 
       {isApp ? (
         <section className="card">
@@ -203,15 +179,8 @@ export default function Settings() {
 
       <p className="muted pb-4 text-center text-xs">AnoYun · v0.3</p>
 
-      <Sheet open={!!pendingImport} onClose={() => setPendingImport(null)} title="Restore backup?">
-        <p className="mb-4">This <b>replaces all current data</b> on this device with the contents of <b>{pendingImport?.name}</b>. Export a backup first if you're unsure.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => setPendingImport(null)} className="btn-ghost">Cancel</button>
-          <button data-sound="thud" onClick={doImport} className="btn bg-rose-600 text-white">Replace & restore</button>
-        </div>
-      </Sheet>
       <Sheet open={wipe} onClose={() => setWipe(false)} title="Delete everything?">
-        <p className="mb-3">All memories, people, facts, and settings on this device will be erased. This cannot be undone.</p>
+        <p className="mb-3">All memories, people, facts, and settings on this device will be erased. This cannot be undone. Backups in your Documents folder stay.</p>
         <input className="input mb-3" value={wipeText} onChange={(e) => setWipeText(e.target.value)} placeholder='Type "DELETE" to confirm' />
         <button data-sound="thud" onClick={doWipe} disabled={wipeText !== 'DELETE'} className="btn w-full bg-rose-600 text-white">Delete everything</button>
       </Sheet>

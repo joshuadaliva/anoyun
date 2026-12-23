@@ -7,9 +7,8 @@ import { format, isThisYear, isToday, isYesterday, parseISO, differenceInCalenda
 import { ArrowUp, CalendarDays, Car, ChevronRight, ListTodo, NotebookPen, HandCoins, HardDriveDownload, PackageSearch, Star } from 'lucide-react'
 import { db } from '../db'
 import type { CheckLog, CheckType, Debt, Memory, Parking } from '../types'
-import { BACKUP_EVERY, QUICK_ACTIONS } from '../lib/constants'
+import { QUICK_ACTIONS } from '../lib/constants'
 import { ago, dayKey, peso, time } from '../lib/format'
-import { BACKUP_READY, exportBackup } from '../lib/backup'
 import { MemoryCard } from '../components/MemoryCard'
 import { LongList, Slot } from '../components/LongList'
 import { ScrollReveal } from '../components/ui'
@@ -320,14 +319,15 @@ function Shortcuts({ tasks, events }: { tasks?: Awaited<ReturnType<typeof allTas
   )
 }
 
+/** Backups are made by themselves (lib/backup.ts). This shows only when that didn't work. */
 function BackupNudge() {
-  const b = useLiveQuery(async () => ({ count: await db.memories.count(), last: (await db.settings.get('lastBackupAt'))?.value as number | undefined }))
-  if (!BACKUP_READY || !b || b.count < 3 || (b.last && Date.now() - b.last < BACKUP_EVERY)) return null
+  const failed = useLiveQuery(async () => !!(await db.settings.get('backupFailed'))?.value)
+  if (!failed) return null
   return (
     <div className="mt-4 flex items-center gap-3 rounded-2xl bg-stone-900 p-3 pl-4 text-white dark:bg-stone-800">
       <HardDriveDownload className="h-5 w-5 shrink-0 text-orange-400" />
-      <p className="flex-1 text-sm"><b>Back up your memories.</b> <span className="text-white/60">{b.last ? `Last one ${ago(b.last)}.` : 'They only live on this phone.'}</span></p>
-      <button onClick={async () => { await exportBackup(); toast('Backup saved to your downloads.') }} className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold">Back up</button>
+      <p className="flex-1 text-sm"><b>The automatic backup didn’t work.</b> <span className="text-white/60">Open Settings to see why.</span></p>
+      <Link to="/settings" className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-semibold">Open</Link>
     </div>
   )
 }

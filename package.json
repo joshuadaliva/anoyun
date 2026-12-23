@@ -9,7 +9,7 @@
     "build:app": "tsc -b && vite build --mode app --outDir dist-app && cap sync android",
     "phone": "node scripts/phone.mjs",
     "icons:android": "node scripts/android-icons.mjs",
-    "test:db": "node --test tests/localDb.test.ts",
+    "test:db": "node --test tests/localDb.test.ts tests/backup.test.ts",
     "preview": "vite preview",
     "icons": "pwa-assets-generator"
   },

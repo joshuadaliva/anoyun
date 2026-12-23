@@ -7,8 +7,6 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db } from '../db'
 import { useApp } from '../store'
 import { useOnline } from '../lib/useOnline'
-import { BACKUP_EVERY } from '../lib/constants'
-import { BACKUP_READY } from '../lib/backup'
 import { openAt, placeOf, savePlace, willOpenAt } from '../lib/scroll'
 import Welcome from '../pages/Welcome'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -61,11 +59,8 @@ export function Layout() {
   const toasts = useApp((s) => s.toasts)
   const dismiss = useApp((s) => s.dismiss)
   const onboarded = useLiveQuery(async () => (await db.settings.get('onboarded'))?.value === true, [], null)
-  const backupDue = useLiveQuery(async () => {
-    const count = await db.memories.count()
-    const last = (await db.settings.get('lastBackupAt'))?.value as number | undefined
-    return BACKUP_READY && count >= 3 && (!last || Date.now() - last > BACKUP_EVERY)
-  })
+  // Backups are made by themselves (lib/backup.ts), so this is only for when that didn't work
+  const backupDue = useLiveQuery(async () => !!(await db.settings.get('backupFailed'))?.value)
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
   const hideNav = /^\/(capture|memory|ask|conversations)/.test(pathname)
   // Readable before the welcome slides are finished (the last slide links to them)

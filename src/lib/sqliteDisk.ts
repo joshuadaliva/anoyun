@@ -5,23 +5,17 @@
  */
 import type { Disk } from './localDb'
 // With its ending, so Node can run the tests (npm run test:db)
+import { fromBase64, toBase64 } from './base64.ts'
 import { fileNameFor, StoredFile, type FileStore } from './media.ts'
 import type { Sql } from './sqlite'
 
 /** Rows read at a time, so a big table never has to cross from Android in one piece */
 const PAGE = 2000
 
-const toText = (bytes: Uint8Array) => {
-  let s = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(s)
-}
-const toBytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
-
 /** The search index is made of lists of numbers: text keeps them small */
 export function encodeRow(row: object): string {
   return JSON.stringify(row, (_, v: unknown) => {
-    if (v instanceof Float32Array) return { $f32: toText(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) }
+    if (v instanceof Float32Array) return { $f32: toBase64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) }
     if (v instanceof StoredFile) return { $file: v.name, type: v.type, size: v.size }
     if (v instanceof Blob) throw new Error('A photo or recording was not turned into a file')
     return v
@@ -32,7 +26,7 @@ export function decodeRow(text: string, file: (name: string, type: string, size:
   return JSON.parse(text, (_, v: unknown) => {
     if (v === null || typeof v !== 'object') return v
     const { $f32, $file, type, size } = v as { $f32?: unknown; $file?: unknown; type: string; size: number }
-    if (typeof $f32 === 'string') return new Float32Array(toBytes($f32).buffer)
+    if (typeof $f32 === 'string') return new Float32Array(fromBase64($f32).buffer)
     return typeof $file === 'string' ? file($file, type, size) : v
   }) as object
 }
@@ -97,6 +91,11 @@ export function sqliteDisk(connect: () => Promise<Sql>, remove: () => Promise<vo
         'clear' in o ? { statement: `DELETE FROM ${o.table}` }
           : 'remove' in o ? { statement: `DELETE FROM ${o.table} WHERE id = ?`, values: [o.key] }
             : { statement: `INSERT OR REPLACE INTO ${o.table} (id, data) VALUES (?, ?)`, values: [o.key, (o.data as Encoded).text] })))
+    },
+    async keep(blob) {
+      const f = fileOf(blob)
+      await f.save()
+      return f
     },
     async wipe() {
       await remove()

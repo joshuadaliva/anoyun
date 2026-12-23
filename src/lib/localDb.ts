@@ -9,6 +9,8 @@
  * - A transaction is written completely or not at all. Inside one, only wait for database commands (as with Dexie).
  */
 
+import type { Media } from './media'
+
 export type DiskOp =
   | { table: string; key: string; data: unknown }
   | { table: string; key: string; remove: true }
@@ -22,6 +24,8 @@ export interface Disk {
   encode(row: object): unknown
   /** All or nothing */
   write(ops: DiskOp[]): Promise<void>
+  /** Save a photo or recording before its row: gives what to put in the row. Without this, the Blob itself goes in. */
+  keep?(blob: Blob): Promise<Media>
   /** Delete everything */
   wipe(): Promise<void>
   /** Remove files no row uses. Gives how many. */
@@ -146,7 +150,7 @@ type AnyTable = Table<any, any>
 
 export class Table<T extends object, K extends keyof T & string> {
   readonly name: string
-  private readonly keyField: K
+  readonly keyField: K
   private readonly db: LocalDb
   private rows = new Map<string, Row>()
   private inOrder: Row[] | null = null

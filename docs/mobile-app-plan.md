@@ -1,7 +1,7 @@
 # AnoYun mobile app: plan
 
 Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
-**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) is written and tested with made-up photos and recordings in AnoYun Dev on the phone. Still to try there: the real camera and microphone, and sending a saved photo and recording to the AI. Next is 2C.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) is written and tested with made-up notes on the computer and on the phone. Still to do there: restore a real website backup, and restore after uninstalling. Then 2D.
 
 ## Decisions
 
@@ -143,6 +143,11 @@ is closed in the middle of a save.
 - Automatic backup once a week if something changed, keeping the last 3 and never replacing the only good one
 - Large backups are written in parts, so the app doesn't run out of memory
 - "Delete all data" also deletes the SQLite file and the photo files. Backups in Documents stay, and the screen says so
+- A restore reads and checks the whole file first, then changes everything in one save. A bad file or a full phone changes nothing
+- AnoYun Dev uses its own folder, Documents/AnoYun Dev
+- After uninstalling, Android hides the old backups from the new install, so they are picked with the Restore button. The app can't list or remove them
+- Android 8 to 10 need a storage permission for this, now in the manifest. Not tested: no such phone here
+- Code: `backupFormat.ts` (the file), `backupPlan.ts` (saving, restoring, keeping 3), `backup.ts` (the phone's part). Tests: `tests/backup.test.ts`
 
 **Done when:** a real backup from the website restores with matching counts for notes, photos, audio, tasks, events
 and debts, and a backup still restores after uninstalling and reinstalling.

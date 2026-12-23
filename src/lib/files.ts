@@ -1,6 +1,6 @@
 /** Photos and recordings as files, in a private folder only this app can open. The only file that talks to the file plugin. */
 import { Capacitor } from '@capacitor/core'
-import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import type { FileStore } from './media'
 
 const FOLDER = 'media'
@@ -40,3 +40,39 @@ export const phoneFiles: FileStore = {
   remove: (name) => Filesystem.deleteFile(at(name)),
   wipe: () => Filesystem.rmdir({ path: FOLDER, directory: Directory.Data, recursive: true }),
 }
+
+/** The phone's Documents folder, for backups. Files there stay when the app is uninstalled. */
+let documents = ''
+async function documentsFolder() {
+  if (!documents) {
+    // AnoYun Dev is a separate app with its own notes: its backups must not mix with the real ones
+    const { uri } = await Filesystem.getUri({ path: '', directory: Directory.Data })
+    documents = uri.includes('com.anoyun.app.dev') ? 'AnoYun Dev' : 'AnoYun'
+  }
+  return documents
+}
+const inDocuments = async (name: string) => ({ path: `${await documentsFolder()}/${name}`, directory: Directory.Documents })
+
+export const documentFiles = {
+  folder: documentsFolder,
+  /** Adds text to a file, or starts it */
+  async write(name: string, text: string, start: boolean) {
+    const file = { ...(await inDocuments(name)), data: text, encoding: Encoding.UTF8 }
+    if (start) await Filesystem.writeFile({ ...file, recursive: true })
+    else await Filesystem.appendFile(file)
+  },
+  size: async (name: string) => (await Filesystem.stat(await inDocuments(name))).size,
+  async rename(from: string, to: string) {
+    const [a, b] = [await inDocuments(from), await inDocuments(to)]
+    await Filesystem.rename({ from: a.path, to: b.path, directory: a.directory, toDirectory: b.directory })
+  },
+  /** Only the files this install made: Android hides the others */
+  async list() {
+    const { files } = await Filesystem.readdir(await inDocuments('')).catch(() => ({ files: [] }))
+    return files.filter((f) => f.type === 'file').map((f) => ({ name: f.name, size: f.size }))
+  },
+  remove: async (name: string) => Filesystem.deleteFile(await inDocuments(name)),
+  /** For the Share screen */
+  uri: async (name: string) => (await Filesystem.getUri(await inDocuments(name))).uri,
+}
+export type DocumentFiles = typeof documentFiles

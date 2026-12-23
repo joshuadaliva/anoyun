@@ -24,7 +24,7 @@ export const SENSITIVE_HINT = /(id|number|passport|tin|sss|philhealth|pag-?ibig|
 /** Shown on the Privacy, Terms and Help pages. Empty = not shown. */
 export const CONTACT = { name: 'Joshua Daliva', email: 'joshuadalivaa@gmail.com' }
 
-/** Remind to back up after this long */
+/** An automatic backup after this long, if something changed */
 export const BACKUP_EVERY = 7 * 24 * 3600 * 1000
 
 export const QUICK_ACTIONS: Array<{ to: string; icon: LucideIcon; label: string; hint: string }> = [

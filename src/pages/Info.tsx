@@ -115,12 +115,12 @@ function Privacy() {
       </Part>
 
       <Part title="Backups">
-        <p>A backup is a file you download and keep. It holds everything you saved, except your Gemini key. Only sensitive facts are encrypted in it, so anyone who gets the file can read the rest. Keep it somewhere safe.</p>
+        <p>A backup is a file in your phone’s Documents folder. You make it in Settings, and the app makes one by itself once a week. It never leaves your phone unless you send it somewhere. It holds everything you saved, except your Gemini key. Only sensitive facts are encrypted in it, so anyone who gets the file can read the rest. Keep it somewhere safe.</p>
       </Part>
 
       <Part title="Deleting your data">
         <p>You can delete any note, or everything at once with “Delete all data on this device” in <In to="/settings">Settings</In>. We have no copy, so we can’t bring it back.</p>
-        <p>This doesn’t remove backup files you downloaded, reminders you added to your calendar, or what Google already received.</p>
+        <p>This doesn’t remove backup files in your Documents folder or copies you sent elsewhere, reminders you added to your calendar, or what Google already received.</p>
       </Part>
 
       <Part title="Other people in your notes">
@@ -153,7 +153,7 @@ function Terms() {
       </Part>
 
       <Part title="Your data and your backup">
-        <p>What you save is yours. It is kept only on your device, so it can be lost if you lose the device, clear your browser’s data or remove the app. We can’t recover it. Export a backup often.</p>
+        <p>What you save is yours. It is kept only on your device, so it can be lost if you lose the device, clear the app’s data or remove the app. We can’t recover it. Make backups, and keep a copy outside your phone.</p>
         <p>Your PIN can’t be recovered either. If you forget it, your sensitive facts can’t be opened again.</p>
       </Part>
 
@@ -209,9 +209,9 @@ function Help() {
       </Topic>
       <Topic title="Make a backup or move to a new phone">
         <Steps>
-          <li>On the old phone, open <In to="/settings">Settings</In>, then Backup, and tap Export.</li>
-          <li>Send the file to your new phone.</li>
-          <li>On the new phone, open Settings, then Backup, and tap Import. This replaces what is already there.</li>
+          <li>On the old phone, open <In to="/settings">Settings</In>, then Backup, and tap Back up now.</li>
+          <li>Tap Send a copy, and send the file to your new phone or Google Drive.</li>
+          <li>On the new phone, open Settings, then Backup, and tap Restore. This replaces what is already there.</li>
           <li>Add your Gemini key again. It is never in the backup.</li>
         </Steps>
       </Topic>
