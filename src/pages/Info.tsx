@@ -110,7 +110,7 @@ function Privacy() {
       </Part>
 
       <Part title="Permissions">
-        <p>AnoYun asks only when you use something that needs it: the microphone to record or dictate, the camera to take a photo, and your location for Parking. You can say no and still use the rest.</p>
+        <p>AnoYun asks only when you use something that needs it: the microphone to record or dictate, the camera to take a photo, your location for Parking, and notifications and alarms for reminders. You can say no and still use the rest.</p>
       </Part>
 
       <Part title="Backups">
@@ -119,7 +119,7 @@ function Privacy() {
 
       <Part title="Deleting your data">
         <p>You can delete any note, or everything at once with “Delete all data on this device” in <In to="/settings">Settings</In>. We have no copy, so we can’t bring it back.</p>
-        <p>This doesn’t remove backup files in your Documents folder or copies you sent elsewhere, reminders you added to your calendar, or what Google already received.</p>
+        <p>This doesn’t remove backup files in your Documents folder or copies you sent elsewhere, or what Google already received.</p>
       </Part>
 
       <Part title="Other people in your notes">
@@ -148,7 +148,7 @@ function Terms() {
       </Part>
 
       <Part title="Reminders can be missed">
-        <p>The daily check-in shows only when you open the app, and calendar reminders depend on your calendar app. Don’t use AnoYun alone for anything you can’t afford to miss.</p>
+        <p>Your phone shows the reminders, and it can hold them back or drop them: notifications turned off, Do Not Disturb, battery saving, or the app force stopped. The AI can also pick the wrong time. Don’t use AnoYun alone for anything you can’t afford to miss.</p>
       </Part>
 
       <Part title="Your data and your backup">
@@ -188,7 +188,16 @@ function Help() {
       </Topic>
       <Topic title="Add a task or an event yourself">
         <p>Open <In to="/tasks">Tasks</In> or <In to="/events">Events</In> and tap the Add button. Pick a day so it shows in your check-in.</p>
-        <p>For a reminder, tap the bell beside a task inside a note, or ⋯ then Remind me on the Tasks page. It downloads a small file: open it to add the reminder to your calendar.</p>
+      </Topic>
+      <Topic title="Open something faster">
+        <p>Long-press the AnoYun icon on your phone for shortcuts: Voice note (starts recording right away), Quick note, Where, Ask and Checks. Open the app once first.</p>
+      </Topic>
+
+      <Topic title="Get reminders">
+        <p>Anything with a date reminds you by itself, without internet and with the app closed. Things with a time come at that time (events 1 hour before), and things with only a day come together at 8:00 AM. Change this in <In to="/settings">Settings</In>.</p>
+        <p>Tap Remind me on a task or event to see when it will come. For a whole note, open it and tap ⋯, then Remind me.</p>
+        <p>A voice note saved offline has no reminder until the AI reads it. Tap Add a time under it to set one yourself.</p>
+        <p><b>Nothing came?</b> In Settings, check that reminders and alarms are allowed. If you force stop the app, open it once so the reminders are set again.</p>
       </Topic>
       <Topic title="Use the daily check-in">
         <p>Tap the cards icon at the top. Swipe right if you did it, left to skip, or tap Tomorrow to move it.</p>

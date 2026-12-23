@@ -7,7 +7,8 @@ import { BellPlus, CalendarDays, Check, Clock, Eye, StickyNote, Trash2, User } f
 import { db } from '../db'
 import type { Task } from '../types'
 import { cleanDate, dayKey, splitTask, taskDetailRows } from '../lib/format'
-import { downloadIcs } from '../lib/ics'
+import { tellReminder } from '../lib/reminders'
+import { taskCheckKey } from '../lib/planKeys'
 import { patchTask, setTaskDone } from '../lib/planStore'
 import { toast } from '../store'
 import { collapse, markToggled } from './Collapse'
@@ -47,7 +48,7 @@ const iconBtn = 'flex h-11 w-9 shrink-0 items-center justify-center rounded-lg t
 export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { t: Task; byHand?: boolean; onNote?: boolean; focus?: boolean }) {
   const nav = useNavigate()
   const [viewing, setViewing] = useState(false)
-  // 'date' = opened from the bell of a task that has no day to remind you on
+  // 'date' = opened from the bell, to pick when it reminds you
   const [editing, setEditing] = useState<'all' | 'date' | null>(null)
   // Shown right away on tap; the row then leaves its list still checked
   const [ticked, setTicked] = useState<boolean | null>(null)
@@ -75,7 +76,7 @@ export function TaskRow({ t, byHand = false, onNote = false, focus = false }: { 
   }
   function remind() {
     if (!due || due.slice(0, 10) < dayKey()) return edit('date')
-    downloadIcs({ title: t.text, start: parseISO(due), allDay: !due.includes('T'), alarmMinutesBefore: 30 })
+    void tellReminder(taskCheckKey(t.id), () => edit('date'))
   }
   const remove = () => { setViewing(false); void removePlan('task', t.id) }
 
@@ -187,14 +188,14 @@ function EditTaskForm({ t, dateOnly, onClose }: { t: Task; dateOnly: boolean; on
       ...(due !== now.due && { due, movedFrom: now.movedFrom ?? now.due }),
       added: true,
     }))
-    if (dateOnly) downloadIcs({ title: t.text, start: parseISO(due!), allDay: !time, alarmMinutesBefore: 30 })
     onClose()
-    if (!dateOnly) toast('Task saved.')
+    if (dateOnly) await tellReminder(taskCheckKey(t.id))
+    else toast('Task saved.')
   }
 
   return (
     <form onSubmit={save} className="space-y-3">
-      {dateOnly ? <p className="-mt-3 text-sm text-stone-500 dark:text-stone-400">{oldDay ? 'Its day has passed. Pick a new one.' : 'This task has no day yet. Pick one.'}</p> : (
+      {dateOnly ? <p className="-mt-3 text-sm text-stone-500 dark:text-stone-400">{!oldDay ? 'This task has no day yet. Pick one.' : oldDay < dayKey() ? 'Its day has passed. Pick a new one.' : 'Pick another day or time.'}</p> : (
         <>
           <Field label="What to do"><textarea className="input resize-none" rows={2} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           {was.details.length > 0 && <Field label="Details, separated by commas"><textarea className="input resize-none" rows={2} value={details} onChange={(e) => setDetails(e.target.value)} /></Field>}

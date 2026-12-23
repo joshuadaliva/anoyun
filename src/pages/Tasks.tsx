@@ -1,5 +1,6 @@
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { useState } from 'react'
+import { ReminderNotice } from '../components/Reminders'
 import { Fab, PageHeader } from '../components/ui'
 import { QuickAddSheet } from '../components/QuickAddSheet'
 import { TasksList } from '../components/PlanLists'
@@ -13,6 +14,7 @@ export default function Tasks() {
   return (
     <div>
       <PageHeader title="Tasks" subtitle={subtitle} />
+      <ReminderNotice className="mb-6" />
       <div className="-mt-3"><TasksList /></div>
       <Fab label="Add task" onClick={() => setAdding(true)} />
       <QuickAddSheet kind="task" open={adding} onClose={() => setAdding(false)} />

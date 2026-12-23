@@ -1,5 +1,6 @@
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { useState } from 'react'
+import { ReminderNotice } from '../components/Reminders'
 import { Fab, PageHeader } from '../components/ui'
 import { QuickAddSheet } from '../components/QuickAddSheet'
 import { EventsList } from '../components/PlanLists'
@@ -12,6 +13,7 @@ export default function Events() {
   return (
     <div>
       <PageHeader title="Events" subtitle={s?.count ? `${s.count} coming up` : 'Dates from your notes'} />
+      <ReminderNotice className="mb-6" />
       <div className="-mt-3"><EventsList /></div>
       <Fab label="Add event" onClick={() => setAdding(true)} />
       <QuickAddSheet kind="event" open={adding} onClose={() => setAdding(false)} />

@@ -10,6 +10,7 @@ import { useRecorder } from './useRecorder'
 import { uid } from './format'
 import type { Conversation } from '../types'
 import { confirmDelete, toast } from '../store'
+import { useBack } from './back'
 
 export interface AskMsg { role: 'user' | 'model'; text: string; sources?: Doc[]; offline?: boolean; error?: boolean; /** The question to resend when the user taps Try again */ retry?: string }
 
@@ -198,6 +199,7 @@ export function useAsk(opts: { open?: string | null } = {}) {
   function cancelVoice() {
     rec.cancel()
   }
+  useBack(rec.recording, cancelVoice)
 
   /** Resend the question behind a failed answer, replacing the failed pair */
   function retry() {

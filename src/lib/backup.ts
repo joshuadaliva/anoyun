@@ -1,11 +1,11 @@
 import { Capacitor } from '@capacitor/core'
-import { Share } from '@capacitor/share'
 import { format } from 'date-fns'
 import { db, getSetting } from '../db'
 import { BACKUP_EVERY } from './constants'
 import { dropOld, hasNotes, printOf, restoreBackup, saveBackup, takeRows, type BackupFolder } from './backupPlan'
 import { documentFiles } from './files'
 import { moveLegacyPlans } from './legacyPlans'
+import { shareUri } from './share'
 
 const onPhone = Capacitor.isNativePlatform()
 
@@ -49,15 +49,7 @@ async function save(kind: 'auto' | 'manual', tables: Awaited<ReturnType<typeof t
 export const makeBackup = (onProgress?: (part: number) => void) => alone(async () => save('manual', await takeRows(db), onProgress))
 
 /** Opens Android's Share screen: Google Drive, email, another phone… False when it was closed. */
-export async function shareBackup(name: string): Promise<boolean> {
-  try {
-    await Share.share({ title: name, files: [await documentFiles.uri(name)], dialogTitle: 'Send the backup to' })
-    return true
-  } catch (e) {
-    if (/cancel/i.test(e instanceof Error ? e.message : String(e))) return false
-    throw e
-  }
-}
+export const shareBackup = async (name: string) => shareUri(await documentFiles.uri(name), name, 'Send the backup to')
 export const canShare = onPhone
 
 /** Once a week, if something changed since the last backup. Safe to call often. */

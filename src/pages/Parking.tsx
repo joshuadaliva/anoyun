@@ -5,7 +5,7 @@ import { db } from '../db'
 import type { GeoPoint, Parking } from '../types'
 import { ago, uid } from '../lib/format'
 import { bearing, compass, distance, getLocation, mapsUrl, meters, osmEmbed } from '../lib/geo'
-import { downloadIcs } from '../lib/ics'
+import { tellReminder } from '../lib/reminders'
 import { useOnline } from '../lib/useOnline'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { PhotoViewer } from '../components/PhotoViewer'
@@ -57,12 +57,14 @@ function SaveParking() {
     let location: GeoPoint | undefined
     try { location = await getLocation() } catch (e) { toast(`${(e as Error).message} Saved without GPS.`) }
     const mins = parseInt(timer)
+    const id = uid()
     await db.parking.add({
-      id: uid(), createdAt: Date.now(), location, note: note.trim() || undefined, photo: photos[0],
+      id, createdAt: Date.now(), location, note: note.trim() || undefined, photo: photos[0],
       timerEnd: mins > 0 ? Date.now() + mins * 60_000 : undefined, active: true,
     })
     setBusy(false)
-    toast('Parking saved.')
+    if (mins > 0) await tellReminder(`parking:${id}`)
+    else toast('Parking saved.')
   }
 
   return (
@@ -141,7 +143,7 @@ function ActiveParking({ p }: { p: Parking }) {
           <div className={`mt-3 rounded-xl p-3 text-center ${left <= 10 * 60_000 ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-stone-100 dark:bg-stone-800'}`}>
             <p className="text-xs font-semibold uppercase">{left > 0 ? 'Time left' : 'Time is up'}</p>
             <p className="font-mono text-3xl font-bold">{fmtLeft(left)}</p>
-            <button onClick={() => downloadIcs({ title: 'Parking time ends', start: new Date(p.timerEnd!), alarmMinutesBefore: 10, description: p.note })} className="mt-1 text-xs font-semibold underline">Add reminder to my calendar</button>
+            {left > 0 && <button onClick={() => void tellReminder(`parking:${p.id}`)} className="mt-1 text-xs font-semibold underline">When will it remind me?</button>}
           </div>
         )}
       </div>

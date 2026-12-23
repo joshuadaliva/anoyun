@@ -116,8 +116,9 @@ Stays on your phone, works offline, light and dark mode. Uses **your own** AI ke
 |---|---|
 | 📋 **Facts vault** | IDs, account numbers, Wi-Fi passwords. Sensitive ones are encrypted (AES-GCM) with your PIN. |
 | 🖼️ **Text from photos** | Text in your photos (receipts, bills, signs) is read and becomes searchable. |
-| 🔔 **Reminders** | Add any task or event to your phone's calendar (.ics). |
+| 🔔 **Reminders** | Tasks, events, debts, parking and the daily check-in remind you with a notification, offline and with the app closed. |
 | 🔊 **Read aloud** | Ask's answers can be spoken back to you. |
+| 👆 **Icon shortcuts** | Long-press the app's icon for Voice note, Quick note, Where, Ask and Checks. |
 | 💾 **Backup & restore** | Everything, with audio and photos, in one file in your Documents folder. Made by itself once a week. Your API key is never included. |
 
 ---
@@ -212,7 +213,7 @@ npm run dev        # the screens in a browser: http://localhost:5173
 |---|---|
 | `npm run dev` | The screens in a browser on the computer, for quick work. Notes are kept in the browser, only for trying things |
 | `npm run phone` | The app on a phone over USB, with live reload (see `docs/mobile-app-plan.md`) |
-| `npm test` | Test the database, photo files and backups |
+| `npm test` | Test the database, photo files, backups, reminders and the Back button |
 | `npm run build` | Type-check, build to `dist/`, and copy it into the Android project |
 | `npm run icons:android` | Make the Android icons again from `public/icon.svg` |
 

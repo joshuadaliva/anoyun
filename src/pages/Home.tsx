@@ -11,6 +11,7 @@ import { FiledChips } from '../components/MemoryCard'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { toBlob } from '../lib/media'
 import { useBlobUrl } from '../lib/useBlobUrl'
+import { useBack } from '../lib/back'
 import { useOnline } from '../lib/useOnline'
 import { AiError, aiAvailable, getPrefs } from '../lib/ai'
 import { useRecorder } from '../lib/useRecorder'
@@ -25,6 +26,7 @@ import { toast, useApp } from '../store'
 import { ASK_SUGGESTIONS, useAsk } from '../lib/useAsk'
 import { NoKeyNotice, ReadAloudButton, RichText, Sources } from '../components/AskParts'
 import { RecentConversations } from './Conversations'
+import { NoteReminderLine, NoteReminderSheet, ReminderNotice } from '../components/Reminders'
 
 function greeting() {
   const h = new Date().getHours()
@@ -47,7 +49,7 @@ export default function Home() {
   // Only while Home is the page: during its fade-out the address is already the next page's.
   const { pathname } = useLocation()
   useEffect(() => {
-    if (pathname !== '/') return
+    if (pathname !== '/' || params.has('start')) return
     const want = mode === 1 ? null : mode === 0 ? 'ask' : 'type'
     if (params.get('mode') === want) return
     setParams((p) => {
@@ -70,6 +72,21 @@ export default function Home() {
   // height so a long Ask answer doesn't make the Voice screen tall (it pushed "Today" far down)
   const [settled, setSettled] = useState(true)
   const fold = (i: Mode) => (settled && mode !== i ? { height: 0, overflow: 'hidden' as const } : {})
+
+  // A shortcut on the app's icon: Voice note starts recording, Ask opens the Ask screen. Once per tap.
+  const { key } = useLocation()
+  const startedAt = useRef('')
+  useEffect(() => {
+    const start = params.get('start')
+    if (pathname !== '/' || !start || startedAt.current === key) return
+    startedAt.current = key
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('start'); return n }, { replace: true })
+    if (recording) return
+    setMode(start === 'ask' ? 0 : 1)
+    if (start === 'voice') void toggleRecord()
+  }, [params, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the app would keep recording silence: Android turns the microphone off in the background
+  useBack(rec.recording, () => toast('Still recording. Tap the mic to save it.'))
 
   // Measure the pane width so swiping snaps exactly one pane
   useLayoutEffect(() => {
@@ -125,6 +142,8 @@ export default function Home() {
           </AnimatePresence>
         </h1>
       </motion.div>
+
+      <ReminderNotice className="mt-4" />
 
       <ModeSwitch mode={mode} onChange={(m) => !recording && setMode(m)} />
 
@@ -229,6 +248,7 @@ function SavedNote({ id, onUndo }: { id: string; onUndo: (m: Memory, putBack: ()
   const audioUrl = useBlobUrl(m?.audio)
   const nav = useNavigate()
   const [retrying, setRetrying] = useState(false)
+  const [reminding, setReminding] = useState(false)
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30_000); return () => clearInterval(t) }, [])
 
@@ -321,6 +341,7 @@ function SavedNote({ id, onUndo }: { id: string; onUndo: (m: Memory, putBack: ()
                 <button onClick={why.action.run} className="shrink-0 text-xs font-bold text-orange-600 dark:text-orange-400">{why.action.label}</button>
               )}
             </div>
+            <NoteReminderLine m={m} onOpen={() => setReminding(true)} className="mt-1.5" />
           </div>
         )}
 
@@ -328,6 +349,7 @@ function SavedNote({ id, onUndo }: { id: string; onUndo: (m: Memory, putBack: ()
 
         <FiledChips m={m} className="mt-3" />
       </Link>
+      <NoteReminderSheet m={m} open={reminding} onClose={() => setReminding(false)} />
     </motion.div>
   )
 }

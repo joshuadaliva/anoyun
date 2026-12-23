@@ -1,3 +1,4 @@
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { useSyncExternalStore } from 'react'
 
 /**
@@ -21,7 +22,14 @@ export function applyTheme() {
   root.classList.toggle('dark', dark)
   root.style.colorScheme = dark ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12100e' : '#f97316')
+  styleBars()
   listeners.forEach((l) => l())
+}
+
+/** The phone's clock, battery and navigation buttons: light ones on a dark screen, dark ones on a light screen */
+export function styleBars(dark = isDark()) {
+  if (!Capacitor.isNativePlatform()) return
+  SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch((e: unknown) => console.warn('Could not style the status bar', e))
 }
 
 export function setTheme(t: Theme) {

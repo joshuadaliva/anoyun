@@ -1,9 +1,15 @@
+import { App as Phone } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { Layout } from './components/Layout'
 import { ErrorScreen } from './components/ErrorScreen'
 import { DbNotice } from './components/DbNotice'
+import { AGAIN, pressBack } from './lib/back'
+import { startReminders } from './lib/reminders'
+import { startShortcuts } from './lib/shortcuts'
 import Home from './pages/Home'
+import { toast } from './store'
 
 // Pages load on demand (all are precached, so this still works offline). The router loads a page BEFORE going to it,
 // so it fades in with its content; with React's lazy() the first visit faded in blank and the content popped in after.
@@ -69,6 +75,21 @@ const router = createBrowserRouter([
     ],
   },
 ])
+
+// Tapping a reminder opens its page
+startReminders((path) => { void router.navigate(path) })
+
+// Long-press the app's icon. Voice note and Ask are Home itself: no extra Back step when Home is already open.
+startShortcuts((path) => { void router.navigate(path, { replace: path.startsWith('/?') && router.state.location.pathname === '/' }) })
+// The phone's Back button. A page with unsaved changes still asks first.
+if (Capacitor.isPluginAvailable('App') && Capacitor.isNativePlatform()) void Phone.addListener('backButton', () => {
+  pressBack(router.state.location.pathname, (history.state as { idx?: number } | null)?.idx ?? 0, {
+    back: () => { void router.navigate(-1) },
+    home: () => { void router.navigate('/', { replace: true }) },
+    ask: () => toast('Press Back again to close the app.', undefined, AGAIN),
+    leave: () => { void Phone.minimizeApp() },
+  })
+})
 
 export default function App() {
   return (

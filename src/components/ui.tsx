@@ -7,6 +7,7 @@ import { Icon } from './Icon'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { RingsEmpty } from './Rings'
 import type { Media } from '../lib/media'
+import { useBack } from '../lib/back'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 34 } as const
 
@@ -75,13 +76,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       ;(e.shiftKey ? last : first).focus()
     }
   }
-  useEffect(() => {
-    if (!open) return
-    // Escape in a full-screen photo opened from the sheet closes only the photo
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role=dialog][aria-label=Photo]') && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  useBack(open, onClose)
   // Portaled to <body>: page transitions use transforms, which would trap position:fixed
   return createPortal(
     <AnimatePresence>

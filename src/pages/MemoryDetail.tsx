@@ -5,7 +5,7 @@ import { format } from 'date-fns'
 import { db } from '../db'
 import { deleteMemory } from '../lib/planStore'
 import { moodOf } from '../lib/constants'
-import { MapPin, Trash2 } from 'lucide-react'
+import { BellPlus, BellRing, MapPin, Trash2 } from 'lucide-react'
 import { mapsUrl } from '../lib/geo'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { Icon } from '../components/Icon'
@@ -14,6 +14,8 @@ import { PhotoViewer } from '../components/PhotoViewer'
 import { toast, confirmDelete } from '../store'
 import { AiPanel } from '../components/AiPanel'
 import { MoreMenu } from '../components/MoreMenu'
+import { NoteReminderSheet } from '../components/Reminders'
+import { whenText } from '../lib/reminderPlan'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { ByAi, TranscriptPending } from '../components/TranscriptStatus'
 import { RelatedEntries } from '../components/RelatedEntries'
@@ -26,6 +28,7 @@ export default function MemoryDetail() {
   const people = useLiveQuery(async () => (m?.peopleIds.length ? (await db.people.bulkGet(m.peopleIds)).filter(Boolean) : []), [m]) ?? []
   const audioUrl = useBlobUrl(m?.audio)
   const [viewing, setViewing] = useState<number | null>(null)
+  const [reminding, setReminding] = useState(false)
   /** Deleted here: "not found" must not flash before the page closes */
   const [deleting, setDeleting] = useState(false)
 
@@ -58,7 +61,7 @@ export default function MemoryDetail() {
             <Icon name="star" filled={m.important} className={`h-[18px] w-[18px] ${m.important ? 'text-orange-500' : ''}`} />
           </button>
           <Link to={`/memory/${m.id}/edit`} className="head-btn" aria-label="Edit"><Icon name="edit" className="h-[18px] w-[18px]" /></Link>
-          <MoreMenu items={[{ icon: Trash2, label: 'Delete memory', run: remove, danger: true }]} gap={8} />
+          <MoreMenu items={[{ icon: BellPlus, label: 'Remind me', run: () => setReminding(true) }, { icon: Trash2, label: 'Delete memory', run: remove, danger: true }]} gap={8} />
         </div>
       </div>
 
@@ -68,6 +71,13 @@ export default function MemoryDetail() {
         {format(m.createdAt, new Date(m.createdAt).getFullYear() === new Date().getFullYear() ? 'EEE, MMM d · h:mm a' : 'EEE, MMM d, yyyy · h:mm a')}
         {m.date !== format(m.createdAt, 'yyyy-MM-dd') && ` · filed under ${format(new Date(m.date + 'T00:00'), 'MMM d')}`}
       </p>
+
+      {!!m.remindAt && m.remindAt > Date.now() && (
+        <button onClick={() => setReminding(true)} className="chip mt-3 border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-400">
+          <BellRing className="h-3.5 w-3.5" /> Reminds you {whenText(m.remindAt)}
+        </button>
+      )}
+      <NoteReminderSheet m={m} open={reminding} onClose={() => setReminding(false)} />
 
       {/* One card: the recording on top, then the words */}
       <div className="card mt-5">
@@ -81,7 +91,7 @@ export default function MemoryDetail() {
             <ByAi />
           </div>
         )}
-        {m.audio && !m.transcript && m.transcription === 'pending' && <TranscriptPending m={m} />}
+        {m.audio && !m.transcript && m.transcription === 'pending' && <TranscriptPending m={m} onRemind={() => setReminding(true)} />}
         {m.audio && !m.text && !m.transcript && m.transcription !== 'pending' && <p className="muted mt-3 text-sm italic">No words in this recording.</p>}
         {m.photos.length > 0 && (
           <div className={`mt-3 grid gap-2 ${m.photos.length === 1 ? 'grid-cols-1' : m.photos.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>

@@ -1,19 +1,14 @@
-import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Trash2 } from 'lucide-react'
+import { useBack } from '../lib/back'
 import { useApp } from '../store'
 
 /** "Are you sure?" box for deletes. Opened with confirmDelete() from the store. */
 export function ConfirmDialog() {
   const ask = useApp((s) => s.confirm)
   const close = useApp((s) => s.closeConfirm)
-  useEffect(() => {
-    if (!ask) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close(false)
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [ask, close])
+  useBack(!!ask, () => close(false))
 
   return createPortal(
     <AnimatePresence>

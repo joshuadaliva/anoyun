@@ -1,9 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
-import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
-import { openUrl, toBlob, type Media } from '../lib/media'
+import { ChevronLeft, ChevronRight, Download, Share2, X } from 'lucide-react'
+import { useBack } from '../lib/back'
+import { fileNameFor, openUrl, toBlob, type Media } from '../lib/media'
+import { canShareFiles, shareFile } from '../lib/share'
 import { playSwipe } from '../lib/sounds'
+import { styleBars } from '../lib/theme'
+import { toast } from '../store'
 
 /**
  * Full-screen photo viewer: black background, the photo as big as the screen allows.
@@ -103,9 +107,11 @@ function Viewer({ photos, start, onClose }: { photos: Media[]; start: number; on
     animate(y, Math.max(-my, Math.min(my, y.get())), opt)
   }
 
+  useBack(true, onClose)
+  // White clock and battery over the black background
+  useEffect(() => { styleBars(true); return () => styleBars() }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowRight') go(1)
       if (e.key === 'ArrowLeft') go(-1)
     }
@@ -215,12 +221,12 @@ function Viewer({ photos, start, onClose }: { photos: Media[]; start: number; on
 
   async function save() {
     const blob = await toBlob(photos[i])
-    const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')
-    const file = new File([blob], `photo-${i + 1}.${ext}`, { type: blob.type || 'image/jpeg' })
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }) } catch { /* closed */ }
+    if (canShareFiles) {
+      try { await shareFile(fileNameFor(`AnoYun-photo-${i + 1}`, blob.type || 'image/jpeg'), blob) } catch (e) { console.error('Could not share the photo', e); toast('Could not share the photo. Try again.') }
       return
     }
+    const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')
+    const file = new File([blob], `photo-${i + 1}.${ext}`, { type: blob.type || 'image/jpeg' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(file)
     a.download = file.name
@@ -253,7 +259,7 @@ function Viewer({ photos, start, onClose }: { photos: Media[]; start: number; on
             style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
             <button onClick={onClose} aria-label="Close" className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/10 active:bg-white/20"><X className="h-6 w-6" /></button>
             {many && <span className="text-sm font-semibold tabular-nums">{i + 1} / {photos.length}</span>}
-            <button onClick={save} aria-label="Save or share photo" className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/10 active:bg-white/20"><Download className="h-5 w-5" /></button>
+            <button onClick={save} aria-label="Save or share photo" className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/10 active:bg-white/20">{canShareFiles ? <Share2 className="h-5 w-5" /> : <Download className="h-5 w-5" />}</button>
           </motion.div>
         )}
       </AnimatePresence>

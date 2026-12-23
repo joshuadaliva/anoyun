@@ -6,7 +6,7 @@ import { StoredFile } from './media.ts'
 /** The search index is rebuilt by itself */
 const NOT_SAVED = ['embeddings']
 /** About this phone, not about your notes. Never in a backup, and a restore doesn't change them. */
-export const PHONE_ONLY = ['geminiApiKey', 'lastBackupAt', 'backupPrint', 'backupFailed']
+export const PHONE_ONLY = ['geminiApiKey', 'lastBackupAt', 'backupPrint', 'backupFailed', 'reminderAskHidden']
 const AUTO = 'anoyun-auto-'
 const MANUAL = 'anoyun-backup-'
 const UNFINISHED = '.part'

@@ -5,12 +5,12 @@ import { format, parseISO, isBefore } from 'date-fns'
 import { db } from '../db'
 import type { Debt, DebtDirection } from '../types'
 import { cleanDate, dayKey, peso, uid } from '../lib/format'
-import { downloadIcs } from '../lib/ics'
+import { tellReminder } from '../lib/reminders'
 import { PersonPicker } from '../components/PersonPicker'
 import { Icon } from '../components/Icon'
 import { Empty, Fab, Field, PageHeader, Sheet } from '../components/ui'
 import { toast, confirmDelete } from '../store'
-import { Banknote, Handshake, Package, Receipt } from 'lucide-react'
+import { Banknote, BellPlus, Handshake, Package, Receipt } from 'lucide-react'
 import { IconTile } from '../components/Icon'
 import { DictateButton } from '../components/DictateButton'
 import { parseDebt } from '../lib/parse'
@@ -271,8 +271,8 @@ function DebtSheet({ debt, onClose }: { debt: (Debt & { paid: number; left: numb
           {debt.settled ? 'Mark as not settled' : debt.kind === 'money' ? 'Mark fully paid' : 'Mark as returned'}
         </button>
         {debt.dueDate && !debt.settled && (
-          <button onClick={() => downloadIcs({ title: `${title}: ${debt.kind === 'money' ? peso(debt.left) : debt.itemName}`, start: parseISO(debt.dueDate!), allDay: true, description: debt.purpose })} className="btn-ghost w-full">
-            <Icon name="calendar" className="h-4 w-4" /> Add due date to my calendar
+          <button onClick={() => void tellReminder(`debt:${debt.id}`)} className="btn-ghost w-full">
+            <BellPlus className="h-4 w-4" /> Remind me on the due date
           </button>
         )}
         <button onClick={remove} className="btn-danger w-full">Delete record</button>

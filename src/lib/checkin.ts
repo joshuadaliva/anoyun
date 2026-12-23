@@ -12,7 +12,7 @@
  */
 import { addDays, format, parseISO, subDays } from 'date-fns'
 import { db, getSetting } from '../db'
-import type { CheckinOutcome, CheckinRecord } from '../types'
+import type { CalEvent, CheckinOutcome, CheckinRecord, Task } from '../types'
 import { cleanDate, dayKey } from './format'
 import { taskIsEvent } from './plans'
 import { movedDate } from './upcoming'
@@ -61,9 +61,14 @@ export async function computeCheckin(now = Date.now()) {
     db.events.toArray(),
     db.checkins.toArray(),
   ])
+  return checkinAt({ prefs: prefRow?.value as Partial<CheckinPrefs> | undefined, tasks: savedTasks, events: savedEvents, checkins: recs }, now)
+}
+
+/** The same from rows already read, for any moment (reminderPlan.ts asks it about the coming days) */
+export function checkinAt({ prefs, tasks: savedTasks, events: savedEvents, checkins: recs }: { prefs?: Partial<CheckinPrefs>; tasks: Task[]; events: CalEvent[]; checkins: CheckinRecord[] }, now: number) {
   const tasks = savedTasks.map((t) => ({ ...t, due: cleanDate(t.due) }))
   const events = savedEvents.map((e) => ({ ...e, date: cleanDate(e.date) ?? '' })) // '' = not a real day
-  const { hour } = { ...DEFAULT_CHECKIN, ...(prefRow?.value as Partial<CheckinPrefs> | undefined) }
+  const { hour } = { ...DEFAULT_CHECKIN, ...prefs }
   const today = dayKey(now)
   const from = dayKey(subDays(now, OVERDUE_DAYS))
   const rec = new Map(recs.map((r) => [r.id, r]))

@@ -15,6 +15,7 @@ import { clearAiCache } from '../lib/ai'
 import { kickAi } from '../lib/aiWorker'
 import { ReadAloudSetting } from '../components/ReadAloudSetting'
 import { useCheckinPrefs } from '../components/CheckIn'
+import { ReminderSetting } from '../components/Reminders'
 
 const LANGS = [['fil-PH', 'Filipino'], ['en-PH', 'English (Philippines)'], ['en-US', 'English (US)']]
 
@@ -104,6 +105,8 @@ export default function Settings() {
         <p className="muted text-xs">Live dictation needs internet. "Record voice" always works offline.</p>
         <ReadAloudSetting />
       </section>
+
+      <ReminderSetting />
 
       <CheckinSetting />
 

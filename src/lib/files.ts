@@ -41,6 +41,25 @@ export const phoneFiles: FileStore = {
   wipe: () => Filesystem.rmdir({ path: FOLDER, directory: Directory.Data, recursive: true }),
 }
 
+/** A copy other apps may read, for the Share screen. Only the last one is kept. */
+export async function copyToShare(name: string, content: Blob): Promise<string> {
+  await clearShared()
+  const { uri } = await Filesystem.writeFile({ path: `share/${name}`, directory: Directory.Cache, data: await base64(content), recursive: true })
+  return uri
+}
+const clearShared = () => Filesystem.rmdir({ path: 'share', directory: Directory.Cache, recursive: true }).catch(() => {}) // none yet
+
+/** Copies that outlive their note: the last shared photo, and the camera's own file for each photo taken in the app */
+export async function clearLeftovers() {
+  await clearShared()
+  const camera = { path: 'Pictures', directory: Directory.External }
+  const { files } = await Filesystem.readdir(camera).catch(() => ({ files: [] }))
+  for (const f of files) {
+    // Not today's: one may belong to a note you're still writing
+    if (f.type === 'file' && /^JPEG_.*\.jpg$/.test(f.name) && Date.now() - f.mtime > 24 * 3600_000) await Filesystem.deleteFile({ path: `Pictures/${f.name}`, directory: camera.directory })
+  }
+}
+
 /** The phone's Documents folder, for backups. Files there stay when the app is uninstalled. */
 let documents = ''
 async function documentsFolder() {

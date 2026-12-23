@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, MoreHorizontal, type LucideIcon } from 'lucide-react'
+import { useBack } from '../lib/back'
 
 /** `on` = a setting you switch on and off: shows a check while it is on */
 export type MenuItem = { icon: LucideIcon; label: string; run: () => void; danger?: boolean; on?: boolean }
@@ -24,11 +25,12 @@ export function MoreMenu({ label = 'More', items, className = 'head-btn', openCl
     // Near the bottom bar it opens upward (44px per line, 90px for the bar)
     setAt(r.bottom + items.length * 44 + 12 > innerHeight - 90 ? { right, bottom: innerHeight - r.top + gap } : { right, top: r.bottom + gap })
   }
+  useBack(open, () => { setAt(null); btn.current?.focus({ preventScroll: true }) })
   useEffect(() => {
     if (!open) return
     menu.current?.querySelector('button')?.focus({ preventScroll: true })
     const close = () => setAt(null)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close(); btn.current?.focus({ preventScroll: true }) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Tab') { e.preventDefault(); close(); btn.current?.focus({ preventScroll: true }) } }
     // Tapping ⋯ while typing hides the phone keyboard, which also resizes the screen: that must not close a menu hanging from the top
     const width = innerWidth
     const onResize = () => { if (innerWidth !== width || at?.bottom !== undefined) close() }

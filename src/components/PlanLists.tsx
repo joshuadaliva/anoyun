@@ -13,7 +13,7 @@ import { dayKey } from '../lib/format'
 import { toast } from '../store'
 import { Sheet } from './ui'
 import type { CheckinOutcome } from '../types'
-import { downloadIcs } from '../lib/ics'
+import { tellReminder } from '../lib/reminders'
 import { removePlan } from './DeletePlan'
 import { Collapse } from './Collapse'
 import { TaskGroup, TaskRow } from './TaskRow'
@@ -238,11 +238,10 @@ function EventRow({ u, noDate, past, focus, onOpen }: { u: Upcoming; noDate?: bo
 }
 
 function RemindBtn({ u, wide }: { u: Upcoming; wide?: boolean }) {
-  const timed = u.date.includes('T')
   return (
-    <button onClick={() => downloadIcs({ title: u.what, start: parseISO(u.date), allDay: !timed, alarmMinutesBefore: timed ? 60 : 9 * 60 })}
+    <button onClick={() => void tellReminder(eventCheckKey(u.id))}
       className={wide ? 'btn-ghost flex-1 justify-center gap-1.5 text-sm' : 'flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'}
-      title="Add to your phone's calendar with a reminder">
+      title="When you’ll be reminded">
       <BellPlus className="h-4 w-4" /> Remind
     </button>
   )

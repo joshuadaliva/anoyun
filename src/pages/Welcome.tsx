@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ArrowRight, Keyboard, Lock, Mic, PackageSearch, HandCoins, MessageSquareQuote } from 'lucide-react'
 import { setSetting } from '../db'
 import { IconTile } from '../components/Icon'
+import { useBack } from '../lib/back'
 
 interface Slide { title: string; accent: string; body: string; art: () => React.ReactElement }
 
@@ -101,6 +102,8 @@ export default function Welcome({ onDone }: { onDone?: () => void }) {
     await setSetting('onboarded', true)
     onDone?.()
   }
+  // Seen again from Settings, there is a page under the slides: Back on the first slide ends the tour instead of moving that page
+  useBack(i > 0 || pathname !== '/', () => { if (i > 0) go(i - 1); else void finish() })
   const s = SLIDES[i]
 
   return (

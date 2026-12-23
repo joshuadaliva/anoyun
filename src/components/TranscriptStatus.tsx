@@ -7,9 +7,10 @@ import { aiAvailable, AiError } from '../lib/ai'
 import { doTranscribe, kickAi } from '../lib/aiWorker'
 import { useOnline } from '../lib/useOnline'
 import { toast, useApp } from '../store'
+import { NoteReminderLine } from './Reminders'
 
 /** Inside a voice note's box: "Transcribing…" while it runs, why it's waiting, or a retry button. */
-export function TranscriptPending({ m }: { m: Memory }) {
+export function TranscriptPending({ m, onRemind }: { m: Memory; onRemind: () => void }) {
   const working = useApp((s) => s.transcribingId === m.id)
   const online = useOnline()
   const hasKey = !!(useLiveQuery(() => db.settings.get('geminiApiKey'))?.value as string | undefined)
@@ -49,13 +50,16 @@ export function TranscriptPending({ m }: { m: Memory }) {
     : !online ? 'Will turn into text when you’re online.'
     : 'Waiting to turn into text…'
   return (
-    <div className="mt-4 flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2.5 text-sm dark:bg-stone-800/50">
-      <Sparkles className="h-4 w-4 shrink-0 text-stone-400" />
-      <span className="flex-1 text-stone-600 dark:text-stone-300">{why}</span>
-      {hasKey && online && (
-        <button onClick={now} className="shrink-0 text-xs font-bold text-orange-600 dark:text-orange-400">{failed ? 'Try again' : 'Transcribe now'}</button>
-      )}
-    </div>
+    <>
+      <div className="mt-4 flex items-center gap-3 rounded-xl bg-stone-50 px-3 py-2.5 text-sm dark:bg-stone-800/50">
+        <Sparkles className="h-4 w-4 shrink-0 text-stone-400" />
+        <span className="flex-1 text-stone-600 dark:text-stone-300">{why}</span>
+        {hasKey && online && (
+          <button onClick={now} className="shrink-0 text-xs font-bold text-orange-600 dark:text-orange-400">{failed ? 'Try again' : 'Transcribe now'}</button>
+        )}
+      </div>
+      <NoteReminderLine m={m} onOpen={onRemind} className="mt-1.5" />
+    </>
   )
 }
 

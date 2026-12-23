@@ -8,11 +8,13 @@
     "build": "tsc -b && vite build && cap sync android",
     "phone": "node scripts/phone.mjs",
     "icons:android": "node scripts/android-icons.mjs",
-    "test": "node --test tests/localDb.test.ts tests/backup.test.ts"
+    "test": "node --test tests/localDb.test.ts tests/backup.test.ts tests/reminders.test.ts tests/back.test.ts"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",
+    "@capacitor-community/text-to-speech": "^9.0.0",
     "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.1",

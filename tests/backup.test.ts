@@ -2,7 +2,6 @@
 /** Backups: the app and the website can open each other's files, and a bad file or a full phone never costs you anything. */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { readBackup, writeBackup } from '../src/lib/backupFormat.ts'
@@ -11,9 +10,8 @@ import { LocalDb } from '../src/lib/localDb.ts'
 import { StoredFile, toBlob } from '../src/lib/media.ts'
 import { sqliteDisk } from '../src/lib/sqliteDisk.ts'
 import { folder, sqlOf } from './fakes.ts'
+import './resolve.ts'
 
-// The app's files import each other without ".ts"
-registerHooks({ resolve: (s, c, next) => { try { return next(s, c) } catch (e) { if (s.startsWith('.')) return next(`${s}.ts`, c); throw e } } })
 const { moveLegacyPlans } = await import('../src/lib/legacyPlans.ts')
 
 /** Made by the website itself (its library, dexie-export-import 4.4), on 2026-12-23. The old one is from before tasks and events had their own tables. */

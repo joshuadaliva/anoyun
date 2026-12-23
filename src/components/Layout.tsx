@@ -6,6 +6,7 @@ import { History, House, Search, Settings, Users, WifiOff } from 'lucide-react'
 import { db } from '../db'
 import { useApp } from '../store'
 import { useOnline } from '../lib/useOnline'
+import { useTyping } from '../lib/useTyping'
 import { openAt, placeOf, savePlace, willOpenAt } from '../lib/scroll'
 import Welcome from '../pages/Welcome'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -54,6 +55,8 @@ function AnimatedOutlet({ hideNav }: { hideNav: boolean }) {
 
 export function Layout() {
   const online = useOnline()
+  // The keyboard takes half the screen: the bottom bar would sit on top of it, over what you're typing
+  const typing = useTyping()
   const { pathname } = useLocation()
   const toasts = useApp((s) => s.toasts)
   const dismiss = useApp((s) => s.dismiss)
@@ -105,7 +108,7 @@ export function Layout() {
         </main>
 
         <AnimatePresence>
-          {!hideNav && <BottomNav active={tabs.findIndex(isActive)} backupDue={!!backupDue} />}
+          {!hideNav && !typing && <BottomNav active={tabs.findIndex(isActive)} backupDue={!!backupDue} />}
         </AnimatePresence>
 
         {/* Just above the bottom bar (or near the bottom when there's no bar), so it doesn't cover the page */}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
@@ -9,6 +9,7 @@ import { dayKey } from '../lib/format'
 import { getCheckinPrefs, readyAt } from '../lib/checkin'
 import { PersonPicker } from './PersonPicker'
 import { spring } from './ui'
+import { useBack } from '../lib/back'
 
 /** Pieces shared by the New screen and the Edit screen (same rows, pills and pickers on both). */
 
@@ -152,12 +153,7 @@ export const splitTags = (s: string) => s.split(/[,#]/).map((t) => t.trim().toLo
 export function LeaveDialog({ open, title = 'Save your changes?', body = 'You changed this but haven’t saved it yet.', saveLabel = 'Save changes', discardLabel = 'Discard changes', onSave, onDiscard, onStay }: {
   open: boolean; title?: string; body?: string; saveLabel?: string; discardLabel?: string; onSave: () => void; onDiscard: () => void; onStay: () => void
 }) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onStay()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onStay])
+  useBack(open, onStay)
   return createPortal(
     <AnimatePresence>
       {open && (

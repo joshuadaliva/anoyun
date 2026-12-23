@@ -46,6 +46,8 @@ export interface Memory {
   /** Person ids tagged because the note names them (by the AI, or Save on its suggestion). An edit that takes the name out takes the tag off; people you picked are not listed here. */
   aiPeople?: string[]
   removedPlans?: RemovedPlan[]
+  /** "Remind me" on the note itself: when (ms) */
+  remindAt?: number
 }
 
 /** A task / event you deleted from a note. The AI never brings it back; Restore on the note does. */

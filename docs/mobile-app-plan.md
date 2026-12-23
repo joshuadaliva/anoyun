@@ -1,7 +1,7 @@
 # AnoYun mobile app: plan
 
 Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
-**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) works, and the website notes are in AnoYun Dev with matching counts. Phase 2D (Dexie and the website parts removed) is done in code and checked in AnoYun Dev. Still to do: check the normal app's new APK, restore the notes there, and restore once after uninstalling. Next is the download page, then phase 3.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) works, and the website notes are in AnoYun Dev with matching counts. Phase 2D (Dexie and the website parts removed) is done in code and checked in AnoYun Dev. Still to do: check the normal app's new APK, restore the notes there, and restore once after uninstalling. Phase 3 (reminders) is written and tested in AnoYun Dev. Its Android part needs a new APK, then the restart check (an earlier restart test ran on an older APK, so it doesn't count). Phase 4 (phone features) is written. Sharing, the camera, the keyboard, the status bar and closing panels are checked in AnoYun Dev. The Back button, Dictate, Read aloud and the icon shortcuts need the same new APK. Next is phase 5 or the download page.
 
 ## Decisions
 
@@ -40,7 +40,7 @@ locked facts' encryption, and the backup file format (so the app can read the we
 | Parking alert | `src/pages/Parking.tsx` | Scheduled notification, works with the app closed |
 | Dictate | `src/lib/speech.ts` | Native speech recognition plugin |
 | Read aloud | `src/lib/speak.ts`, `ReadAloudSetting.tsx` | Native text-to-speech plugin |
-| Calendar file | `src/lib/ics.ts` | Native share |
+| Calendar file | `src/lib/ics.ts` | Removed in phase 3: real reminders took its place |
 | Save photo | `PhotoViewer.tsx` | Native share |
 
 ### Removed in phase 2 (done)
@@ -190,15 +190,28 @@ to the new page, and its notes can still be exported.
 - Use the alarm clock timer for anything with an exact time. After a phone restart the plugin sets its ordinary timer
   again, so those reminders must be moved back to the alarm clock timer
 
+How it was built:
+- `src/lib/reminderPlan.ts` makes the list of reminders from what is saved. `src/lib/reminders.ts` compares it with what the
+  phone has waiting after every change, so edit, done, move, delete, Undo and restore need no code of their own
+- Things with only a day (tasks, events, debts) come together in one reminder, 8:00 AM unless changed in Settings
+- "Remind me" on a whole note, also for a recording that isn't text yet
+- `RemindersAfterRestart.java` sets the reminders again after a restart, on the alarm clock timer. It also shows the ones that
+  came due while the phone was off, which the plugin leaves out
+- Only times you chose use the alarm clock timer. The morning reminder and the check-in use the ordinary one
+- At most 100 are waiting at a time. The rest are set when the app is opened again
+
+Still to check on the phone, with the new APK: a restart, a reminder missed while the phone was off, and "Allow reminders"
+on a fresh install.
+
 **Done when:** reminders arrive offline, with the app closed and after a phone restart, and none arrive for finished or
 deleted items.
 
 ### Phase 4: Phone features (medium)
-- Dictate and Read aloud, tested in Filipino and English
-- Share photos and calendar files
-- Back button: close the open sheet or photo first, keep the "Save changes?" question, then go back, then exit
+- Dictate and Read aloud, tested in Filipino and English. Dictate is our own plugin (`DictationPlugin.java`): the ready-made one never says when listening failed. Read aloud uses `@capacitor-community/text-to-speech`
+- Share photos (`src/lib/share.ts`)
+- Back button: close the open sheet or photo first, keep the "Save changes?" question, then go back. On Home, Timeline and People it asks for a second press before leaving the app (`src/lib/back.ts`)
 - Camera, location and microphone permissions, the status bar, notch and keyboard
-- Long-press icon shortcuts (Voice note, Quick note, Where, Ask, Checks)
+- Long-press icon shortcuts (Voice note, Quick note, Where, Ask, Checks), made by `ShortcutsPlugin.java`. Voice note starts recording at once
 
 **Done when:** everything the website could do also works in the app.
 

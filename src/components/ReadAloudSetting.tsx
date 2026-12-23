@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { Volume2 } from 'lucide-react'
 import { db } from '../db'
-import { hasFilipinoVoice, setSpeakLang, speak, speechSupported, type SpeakLang } from '../lib/speak'
+import { Capacitor } from '@capacitor/core'
+import { hasFilipinoVoice, loadVoices, setSpeakLang, speak, speechSupported, type SpeakLang } from '../lib/speak'
+
+const onPhone = Capacitor.isNativePlatform()
 
 const OPTIONS: Array<{ id: SpeakLang; label: string; hint: string }> = [
   { id: 'auto', label: 'Auto', hint: 'Filipino voice for Tagalog/Taglish answers, English voice for English' },
@@ -22,6 +25,13 @@ export function ReadAloudSetting() {
   useEffect(() => {
     if (!speechSupported) return
     const update = () => setFilOk(hasFilipinoVoice())
+    if (onPhone) {
+      // Also when you come back from the phone's settings with a new voice
+      const ask = () => { if (!document.hidden) void loadVoices().then(update) }
+      ask()
+      document.addEventListener('visibilitychange', ask)
+      return () => document.removeEventListener('visibilitychange', ask)
+    }
     speechSynthesis.addEventListener('voiceschanged', update)
     return () => speechSynthesis.removeEventListener('voiceschanged', update)
   }, [])
