@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { holdSounds } from './sounds'
 
-/** Records audio with MediaRecorder. Works fully offline. */
-export function useRecorder() {
+/**
+ * Records audio with MediaRecorder. Works fully offline.
+ * `meter`: also measure the loudness, for a mic or bars that follow the voice (`analyser`). Only ask for it where it's
+ * shown: starting it blocks the app for a moment, which made the screen stutter right as the recording began.
+ */
+export function useRecorder({ meter = false } = {}) {
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -11,7 +15,7 @@ export function useRecorder() {
   const timer = useRef<number | undefined>(undefined)
   const started = useRef(0)
   const resolver = useRef<((r: { blob: Blob; duration: number } | null) => void) | null>(null)
-  /** Live audio analyser for visualizations (null when not recording) */
+  /** Live audio analyser for visualizations (null when not recording, or without `meter`) */
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null)
   const audioCtx = useRef<AudioContext | null>(null)
 
@@ -42,7 +46,7 @@ export function useRecorder() {
         resolver.current?.({ blob, duration: (Date.now() - started.current) / 1000 })
         resolver.current = null
       }
-      try {
+      if (meter) try {
         const ctx = new AudioContext()
         const node = ctx.createAnalyser()
         node.fftSize = 256

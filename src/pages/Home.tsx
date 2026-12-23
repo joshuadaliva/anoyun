@@ -17,6 +17,7 @@ import { doTranscribe, kickAi } from '../lib/aiWorker'
 import { compressImage } from '../lib/image'
 import { MicOrb, Waveform } from '../components/MicOrb'
 import { DictateButton, type DictateHandle } from '../components/DictateButton'
+import { SmoothHeight } from '../components/SmoothHeight'
 import { spring } from '../components/ui'
 import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
 import { toast, useApp } from '../store'
@@ -60,7 +61,7 @@ export default function Home() {
   const x = useMotionValue(0)
   const drag = useDragControls()
   const swipeAxis = useRef<'x' | 'y' | null>(null)
-  const rec = useRecorder()
+  const rec = useRecorder({ meter: true })
   const asker = useAsk()
   const recording = rec.recording || asker.rec.recording
   const [savedId, setSavedId] = useState<string | null>(null)
@@ -465,6 +466,9 @@ function TodayPeek() {
 
 /* ---------- Ask pane: ask your memory without leaving Home ---------- */
 
+/** Gone before the space under it closes */
+const cardOut = { opacity: 0, transition: { duration: 0.15 } }
+
 function AskPane({ a, active }: { a: ReturnType<typeof useAsk>; active: boolean }) {
   const [input, setInput] = useState('')
   // The card shows ONE question with its answer. While a new question waits for its answer, the card shows that
@@ -492,7 +496,8 @@ function AskPane({ a, active }: { a: ReturnType<typeof useAsk>; active: boolean 
         </motion.button>
       </div>
 
-      <div className="mb-4 min-h-10 text-center">
+      {/* As tall as its tallest state (recording), so switching between them moves nothing */}
+      <div className="mb-3 min-h-[4.625rem] text-center">
         {a.rec.recording ? (
           <>
             <p className="font-mono font-bold tabular-nums">{duration(a.rec.seconds)}</p>
@@ -510,45 +515,47 @@ function AskPane({ a, active }: { a: ReturnType<typeof useAsk>; active: boolean 
         {a.rec.error && <p className="mt-1 text-sm text-red-600">{a.rec.error}</p>}
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        {asking ? null : pending ? (
-          <motion.div key={cardKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}
-            className="card relative w-full text-left" data-nodrag aria-busy>
-            <p className="mb-2.5 text-xs font-medium text-stone-500 dark:text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{pending.text}</span></p>
-            {/* Placeholder lines while the answer is on its way */}
-            <div className="space-y-2" aria-label="Thinking">
-              {['w-11/12', 'w-4/5', 'w-2/3'].map((w, i) => <div key={w} className={`h-3 animate-pulse rounded-full bg-stone-100 dark:bg-stone-800 ${w}`} style={{ animationDelay: `${i * 0.15}s` }} />)}
-            </div>
-          </motion.div>
-        ) : answer ? (
-          <motion.div key={cardKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={spring}
-            className={`card relative w-full text-left ${answer.error ? '!border-red-200 !bg-red-50 dark:!border-red-900 dark:!bg-red-950/40' : ''}`} data-nodrag>
-            <button onClick={a.reset} aria-label="Clear answer" title="Clear"
-              className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200">
-              <X className="h-4 w-4" />
-            </button>
-            {question && <p className="mb-1.5 pr-7 text-xs font-medium text-stone-500 dark:text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{question.text}</span></p>}
-            {answer.error ? (
-              <p className="flex items-start gap-2 text-[15px] leading-relaxed text-red-800 dark:text-red-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> <span>{answer.text}</span>
-              </p>
-            ) : <RichText text={answer.text} sources={answer.sources} className="text-[15px]" />}
-            <Sources m={answer} />
-            {/* One line, same-size pills: action on the left, "Open chat" on the right */}
-            <div className={`mt-3 flex items-center gap-2 whitespace-nowrap border-t pt-3 text-xs font-semibold text-stone-500 dark:text-stone-400 ${answer.error ? 'border-red-200/70 dark:border-red-900' : 'border-stone-100 dark:border-stone-800'}`}>
-              {answer.error && answer.retry && (
-                <button onClick={a.retry} disabled={!!a.busy} className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-stone-800 ring-1 ring-red-200 hover:bg-red-50 dark:bg-stone-900 dark:text-stone-100 dark:ring-red-900"><RotateCw className="h-3.5 w-3.5" /> Try again</button>
-              )}
-              {!answer.error && !answer.offline && <ReadAloudButton text={answer.text} pill />}
-              <Link to="/ask" className="ml-auto flex h-8 items-center gap-1 rounded-full px-3 text-orange-600 transition hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-500/10">Open chat <ArrowRight className="h-3.5 w-3.5" /></Link>
-            </div>
-          </motion.div>
-) : a.msgs.length ? null : (
-          <motion.div key="suggest" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-wrap justify-center gap-2" data-nodrag>
-            {ASK_SUGGESTIONS.slice(0, 3).map((q) => <button key={q} onClick={() => ask(q)} tabIndex={active ? 0 : -1} className="chip px-3 py-1.5 text-sm">{q}</button>)}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <SmoothHeight>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {asking ? null : pending ? (
+            <motion.div key={cardKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={cardOut} transition={spring}
+              className="card relative w-full text-left" data-nodrag aria-busy>
+              <p className="mb-2.5 text-xs font-medium text-stone-500 dark:text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{pending.text}</span></p>
+              {/* Placeholder lines while the answer is on its way */}
+              <div className="space-y-2" aria-label="Thinking">
+                {['w-11/12', 'w-4/5', 'w-2/3'].map((w, i) => <div key={w} className={`h-3 animate-pulse rounded-full bg-stone-100 dark:bg-stone-800 ${w}`} style={{ animationDelay: `${i * 0.15}s` }} />)}
+              </div>
+            </motion.div>
+          ) : answer ? (
+            <motion.div key={cardKey} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={cardOut} transition={spring}
+              className={`card relative w-full text-left ${answer.error ? '!border-red-200 !bg-red-50 dark:!border-red-900 dark:!bg-red-950/40' : ''}`} data-nodrag>
+              <button onClick={a.reset} aria-label="Clear answer" title="Clear"
+                className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200">
+                <X className="h-4 w-4" />
+              </button>
+              {question && <p className="mb-1.5 pr-7 text-xs font-medium text-stone-500 dark:text-stone-400">You asked: <span className="text-stone-600 dark:text-stone-300">{question.text}</span></p>}
+              {answer.error ? (
+                <p className="flex items-start gap-2 text-[15px] leading-relaxed text-red-800 dark:text-red-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> <span>{answer.text}</span>
+                </p>
+              ) : <RichText text={answer.text} sources={answer.sources} className="text-[15px]" />}
+              <Sources m={answer} />
+              {/* One line, same-size pills: action on the left, "Open chat" on the right */}
+              <div className={`mt-3 flex items-center gap-2 whitespace-nowrap border-t pt-3 text-xs font-semibold text-stone-500 dark:text-stone-400 ${answer.error ? 'border-red-200/70 dark:border-red-900' : 'border-stone-100 dark:border-stone-800'}`}>
+                {answer.error && answer.retry && (
+                  <button onClick={a.retry} disabled={!!a.busy} className="flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-stone-800 ring-1 ring-red-200 hover:bg-red-50 dark:bg-stone-900 dark:text-stone-100 dark:ring-red-900"><RotateCw className="h-3.5 w-3.5" /> Try again</button>
+                )}
+                {!answer.error && !answer.offline && <ReadAloudButton text={answer.text} pill />}
+                <Link to="/ask" className="ml-auto flex h-8 items-center gap-1 rounded-full px-3 text-orange-600 transition hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-500/10">Open chat <ArrowRight className="h-3.5 w-3.5" /></Link>
+              </div>
+            </motion.div>
+          ) : a.msgs.length ? null : (
+            <motion.div key="suggest" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={cardOut} className="flex flex-wrap justify-center gap-2" data-nodrag>
+              {ASK_SUGGESTIONS.slice(0, 3).map((q) => <button key={q} onClick={() => ask(q)} tabIndex={active ? 0 : -1} className="chip px-3 py-1.5 text-sm">{q}</button>)}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </SmoothHeight>
 
       <form onSubmit={(e) => { e.preventDefault(); ask(input) }} data-nodrag
         className="mt-4 flex w-full items-center gap-1 rounded-full border border-stone-200 bg-white p-1 pl-4 focus-within:border-orange-500 dark:border-stone-700 dark:bg-stone-900">
