@@ -1,8 +1,9 @@
 import { db } from '../db'
 import { uid } from './format'
+import type { Media } from './media'
 
 /** Record where an item was put. Creates the item the first time. `at` lets notes keep their own time. */
-export async function placeItem(name: string, location: string, photo?: Blob, at = Date.now()) {
+export async function placeItem(name: string, location: string, photo?: Media, at = Date.now()) {
   const existing = await db.items.filter((i) => i.name.toLowerCase() === name.trim().toLowerCase()).first()
   const itemId = existing?.id ?? uid()
   const placementId = uid()

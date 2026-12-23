@@ -4,6 +4,7 @@
  */
 import type { GoogleGenAI, Part } from '@google/genai'
 import { db, getSetting, setSetting } from '../db'
+import type { Media } from './media'
 
 const API = 'https://generativelanguage.googleapis.com/v1beta'
 
@@ -153,14 +154,14 @@ async function withRetry<T>(call: (model: string) => Promise<T>): Promise<T> {
   throw last!
 }
 
-export async function blobToBase64(blob: Blob): Promise<string> {
+export async function blobToBase64(blob: Media): Promise<string> {
   const buf = new Uint8Array(await blob.arrayBuffer())
   let s = ''
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000))
   return btoa(s)
 }
 
-export async function inlinePart(blob: Blob, mimeType?: string): Promise<Part> {
+export async function inlinePart(blob: Media, mimeType?: string): Promise<Part> {
   return { inlineData: { mimeType: (mimeType ?? blob.type ?? 'application/octet-stream').split(';')[0], data: await blobToBase64(blob) } }
 }
 

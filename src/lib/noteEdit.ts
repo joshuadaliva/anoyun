@@ -5,6 +5,7 @@
  *   - The AI finishes while the Edit screen is open: Save uses mergeEdit, so its results aren't erased.
  */
 import type { Memory, Person } from '../types'
+import type { Media } from './media'
 
 const said = (m: Memory) => (m.transcript ?? '').trim()
 
@@ -54,9 +55,10 @@ export function namesPerson(m: Memory, name: string) {
 }
 
 /** Same photos / same recording? Two reads of one photo are different Blob objects, so this compares what's inside. */
-export async function sameBlobs(a: Blob[], b: Blob[]) {
+export async function sameBlobs(a: Media[], b: Media[]) {
   if (a.length !== b.length || a.some((x, i) => x.size !== b[i].size || x.type !== b[i].type)) return false
   for (let i = 0; i < a.length; i++) {
+    if (a[i] === b[i]) continue // the very same file
     const [x, y] = (await Promise.all([a[i].arrayBuffer(), b[i].arrayBuffer()])).map((buf) => new Uint8Array(buf))
     if (x.some((v, k) => v !== y[k])) return false
   }

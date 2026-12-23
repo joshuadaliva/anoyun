@@ -9,16 +9,17 @@ import type { CalEvent, Memory, Task } from '../types'
 import { dayKey, duration } from '../lib/format'
 import { useRecorder } from '../lib/useRecorder'
 import { useBlobUrl } from '../lib/useBlobUrl'
-import { compressImage } from '../lib/image'
+import { usePhotos } from '../lib/usePhotos'
 import { kickAi } from '../lib/aiWorker'
 import { mergeEdit, takenOut } from '../lib/noteEdit'
 import { DictateButton } from '../components/DictateButton'
-import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
+import { PhotoStrip } from '../components/PhotoStrip'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { CheckinHint, DayChoice, LeaveDialog, PeopleRow, Row, Switch, TagsRow, TimeChoice, pill, splitTags } from '../components/EntryParts'
 import { PageHeader, Sheet, barFade } from '../components/ui'
 import { dictationSupported } from '../lib/speech'
 import { toast } from '../store'
+import type { Media } from '../lib/media'
 
 /**
  * Edit screen (pencil on a memory). Same look as the New screen:
@@ -42,8 +43,8 @@ export default function Capture() {
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [said, setSaid] = useState('')
-  const [audio, setAudio] = useState<{ blob: Blob; duration: number } | null>(null)
-  const [photos, setPhotos] = useState<Blob[]>([])
+  const [audio, setAudio] = useState<{ blob: Media; duration: number } | null>(null)
+  const { photos, setPhotos, addFiles, adding, ready } = usePhotos()
   const [peopleIds, setPeopleIds] = useState<string[]>([])
   const [tags, setTags] = useState<string[]>([])
   const [tagDraft, setTagDraft] = useState('')
@@ -95,13 +96,13 @@ export default function Capture() {
         important: !!m.important, date: m.date, day: when[0] ?? '', time: when[1] ?? '', owner: t?.owner ?? 'me', person: t?.person ?? '', place: m.place ?? '',
       }
     })()
-  }, [id, nav])
+  }, [id, nav, setPhotos])
   useEffect(() => setError(null), [text, said, day])
 
   const now0 = { title, text, said, audio: audio?.blob ?? null, photos, peopleIds, tags, important, date, day, time, owner, person, place }
   const same = (a: unknown, b: unknown) =>
     Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((x, i) => x === b[i]) : typeof a === 'string' && typeof b === 'string' ? a.trim() === b.trim() : a === b
-  const dirty = !!start.current && (rec.recording || !!tagDraft.trim() || Object.entries(now0).some(([k, v]) => !same(v, start.current![k])))
+  const dirty = !!start.current && (rec.recording || adding > 0 || !!tagDraft.trim() || Object.entries(now0).some(([k, v]) => !same(v, start.current![k])))
 
   // Leaving with unsaved changes (Back, a tab, the phone's back): ask first. Closing the browser tab too.
   const dirtyRef = useRef(dirty)
@@ -124,18 +125,6 @@ export default function Capture() {
   const box = voiceOnly ? said : text
   const setBox = voiceOnly ? setSaid : setText
 
-  async function addFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = Array.from(e.target.files ?? [])
-    e.target.value = ''
-    const room = MAX_PHOTOS - photos.length
-    if (room <= 0) return toast(`Up to ${MAX_PHOTOS} photos.`)
-    if (f.length > room) toast(`Only ${room} more fit (up to ${MAX_PHOTOS}).`)
-    for (const x of f.slice(0, room)) {
-      const small = await compressImage(x)
-      setPhotos((p) => (p.length < MAX_PHOTOS ? [...p, small] : p))
-    }
-  }
-
   async function toggleRecord() {
     if (!rec.recording) return rec.start()
     const r = await rec.stop()
@@ -149,6 +138,8 @@ export default function Capture() {
   /** Saves; then goes back, or runs `then` (the leave dialog's Save goes where you were heading). False if something is missing. */
   async function save(then?: () => void): Promise<boolean> {
     if (!original || saving) return false
+    const photos = await ready()
+    if (!photos) return false
     let voice = audio
     if (rec.recording) {
       const r = await rec.stop()
@@ -267,7 +258,7 @@ export default function Capture() {
           </div>
         )}
 
-        <PhotoStrip photos={photos} onChange={setPhotos} />
+        <PhotoStrip photos={photos} onChange={setPhotos} adding={adding} />
 
         {rec.recording && (
           <div className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-orange-50 px-3 py-2.5 text-sm font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">

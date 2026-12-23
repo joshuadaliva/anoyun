@@ -9,17 +9,18 @@ import type { Memory } from '../types'
 import { ago, dayKey, duration, time, uid } from '../lib/format'
 import { FiledChips } from '../components/MemoryCard'
 import { AudioPlayer } from '../components/AudioPlayer'
+import { toBlob } from '../lib/media'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { useOnline } from '../lib/useOnline'
 import { AiError, aiAvailable, getPrefs } from '../lib/ai'
 import { useRecorder } from '../lib/useRecorder'
 import { doTranscribe, kickAi } from '../lib/aiWorker'
-import { compressImage } from '../lib/image'
+import { usePhotos } from '../lib/usePhotos'
 import { MicOrb, Waveform } from '../components/MicOrb'
 import { DictateButton, type DictateHandle } from '../components/DictateButton'
 import { SmoothHeight } from '../components/SmoothHeight'
 import { spring } from '../components/ui'
-import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
+import { PhotoStrip } from '../components/PhotoStrip'
 import { toast, useApp } from '../store'
 import { ASK_SUGGESTIONS, useAsk } from '../lib/useAsk'
 import { NoKeyNotice, ReadAloudButton, RichText, Sources } from '../components/AskParts'
@@ -334,7 +335,7 @@ function SavedNote({ id, onUndo }: { id: string; onUndo: (m: Memory, putBack: ()
 function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
   const nav = useNavigate()
   const [text, setText] = useState('')
-  const [photos, setPhotos] = useState<Blob[]>([])
+  const { photos, setPhotos, addFiles, adding, ready } = usePhotos()
   const [done, setDone] = useState(false)
   const [saving, setSaving] = useState(false)
   const busy = useRef(false) // a second quick tap must not save it twice
@@ -348,19 +349,6 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const cam = useRef<HTMLInputElement>(null)
-  async function addFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = Array.from(e.target.files ?? [])
-    e.target.value = ''
-    const room = MAX_PHOTOS - photos.length
-    if (room <= 0) return toast(`Up to ${MAX_PHOTOS} photos per note.`)
-    if (f.length > room) toast(`Only ${room} more fit (up to ${MAX_PHOTOS} per note).`)
-    // One at a time: shrinking many big camera photos at once makes the phone stutter
-    for (const x of f.slice(0, room)) {
-      const small = await compressImage(x)
-      setPhotos((p) => (p.length < MAX_PHOTOS ? [...p, small] : p))
-    }
-  }
-
   useEffect(() => {
     if (!active) return void dictate.current?.stop() // the mic never stays on behind another screen
     const t = setTimeout(() => ref.current?.focus({ preventScroll: true }), 380)
@@ -373,7 +361,9 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
     setSaving(true)
     try {
       await dictate.current?.stop()
-      const { text, photos } = now.current
+      const photos = await ready()
+      if (!photos) return
+      const { text } = now.current
       if (!text.trim() && !photos.length) return ref.current?.focus()
       const m = newMemory({ text: text.trim(), photos, photoStatus: photos.length ? 'pending' : undefined })
       await db.memories.add(m)
@@ -398,7 +388,8 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
   }
   async function more() {
     await dictate.current?.stop()
-    nav('/capture', { state: now.current })
+    // The next screen gets a copy of what's here, and a saved file (after Undo) can't be copied
+    nav('/capture', { state: { ...now.current, photos: await Promise.all(((await ready()) ?? now.current.photos).map(toBlob)) } })
   }
 
   return (
@@ -408,7 +399,7 @@ function TypePane({ active, onBack }: { active: boolean; onBack: () => void }) {
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save() }}
           placeholder={'e.g. “Mark said the deadline moved to Jan 15. I promised to send the slides Monday.”'}
           className="block w-full resize-none bg-transparent px-5 pt-5 pb-2 text-[17px] leading-relaxed placeholder:text-stone-400 focus:outline-none" />
-        <PhotoStrip photos={photos} onChange={setPhotos} />
+        <PhotoStrip photos={photos} onChange={setPhotos} adding={adding} />
         <div className="flex items-center gap-1.5 border-t border-stone-900/5 p-2.5 dark:border-white/5">
           <button onClick={() => cam.current?.click()} className="icon-btn" aria-label="Take photo" title="Take photo" tabIndex={active ? 0 : -1}><Camera className="h-5 w-5" /></button>
           <button onClick={() => file.current?.click()} className="icon-btn" aria-label="Choose photo" title="Choose from gallery" tabIndex={active ? 0 : -1}><ImagePlus className="h-5 w-5" /></button>

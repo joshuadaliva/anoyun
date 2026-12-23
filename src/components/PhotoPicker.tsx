@@ -3,8 +3,9 @@ import { compressImage } from '../lib/image'
 import { ImagePlus } from 'lucide-react'
 import { Icon } from './Icon'
 import { Photo } from './ui'
+import type { Media } from '../lib/media'
 
-export function PhotoPicker({ photos, onChange, max = 6 }: { photos: Blob[]; onChange: (p: Blob[]) => void; max?: number; label?: string }) {
+export function PhotoPicker({ photos, onChange, max = 6 }: { photos: Media[]; onChange: (p: Media[]) => void; max?: number; label?: string }) {
   const input = useRef<HTMLInputElement>(null)
   const cam = useRef<HTMLInputElement>(null)
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {

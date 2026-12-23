@@ -1,5 +1,7 @@
+import type { Media } from './media'
+
 /** Re-encode any browser-playable audio as 16 kHz mono WAV (a format Gemini always accepts). */
-export async function toWav(blob: Blob, sampleRate = 16000): Promise<Blob> {
+export async function toWav(blob: Media, sampleRate = 16000): Promise<Blob> {
   const ctx = new AudioContext()
   const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
   await ctx.close()

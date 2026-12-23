@@ -6,8 +6,9 @@ import { ago, uid } from '../lib/format'
 import { birthdaySoon } from '../lib/birthday'
 import { Empty, Fab, PageHeader, Photo, Reveal, Sheet } from '../components/ui'
 import { Cake, UsersRound } from 'lucide-react'
+import type { Media } from '../lib/media'
 
-export function Avatar({ name, photo, size = 'h-11 w-11 text-base' }: { name: string; photo?: Blob; size?: string }) {
+export function Avatar({ name, photo, size = 'h-11 w-11 text-base' }: { name: string; photo?: Media; size?: string }) {
   if (photo) return <Photo blob={photo} className={`${size} shrink-0 rounded-full`} />
   return (
     <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-700 dark:bg-orange-500/15 dark:text-orange-400`}>

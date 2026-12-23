@@ -11,14 +11,15 @@ import type { Memory } from '../types'
 import { dayKey, duration, uid } from '../lib/format'
 import { useRecorder } from '../lib/useRecorder'
 import { useBlobUrl } from '../lib/useBlobUrl'
-import { compressImage } from '../lib/image'
+import { usePhotos } from '../lib/usePhotos'
 import { kickAi } from '../lib/aiWorker'
 import { DictateButton } from '../components/DictateButton'
 import { CheckinHint, DayChoice, LeaveDialog, PeopleRow, Row, Switch, TimeChoice, pill } from '../components/EntryParts'
-import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
+import { PhotoStrip } from '../components/PhotoStrip'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { PageHeader, barFade, spring } from '../components/ui'
 import { toast } from '../store'
+import type { Media } from '../lib/media'
 
 /**
  * New screen (the sliders button on Home's Type box, Person "Add").
@@ -53,11 +54,11 @@ const EXAMPLES: Record<Kind, string[]> = {
 export default function NewEntry() {
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const from = (useLocation().state ?? {}) as { text?: string; photos?: Blob[] }
+  const from = (useLocation().state ?? {}) as { text?: string; photos?: Media[] }
   const asked = params.get('type')
   const [kind, setKind] = useState<Kind>(asked === 'task' || asked === 'event' ? asked : 'note')
   const [text, setText] = useState(from.text ?? '')
-  const [photos, setPhotos] = useState<Blob[]>(from.photos ?? [])
+  const { photos, setPhotos, addFiles, adding, ready } = usePhotos(from.photos)
   const [peopleIds, setPeopleIds] = useState<string[]>(params.get('person') ? [params.get('person')!] : [])
   const [important, setImportant] = useState(false)
   const [day, setDay] = useState('')
@@ -82,7 +83,7 @@ export default function NewEntry() {
   // Leaving with something entered (Back, a link, the phone's back): ask first, or it's lost.
   // Text brought from Home's Type box counts too (Home doesn't keep it). Only switching Note / Task / Event doesn't.
   const startPerson = params.get('person')
-  const dirty = !!text.trim() || photos.length > 0 || !!audio || rec.recording || important || !!day || !!place.trim() || !!person.trim() || owner === 'other'
+  const dirty = !!text.trim() || photos.length > 0 || adding > 0 || !!audio || rec.recording || important || !!day || !!place.trim() || !!person.trim() || owner === 'other'
     || peopleIds.join() !== (startPerson ? [startPerson] : []).join()
   const leaving = useRef(false)
   const dirtyRef = useRef(dirty)
@@ -95,18 +96,6 @@ export default function NewEntry() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  async function addFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = Array.from(e.target.files ?? [])
-    e.target.value = ''
-    const room = MAX_PHOTOS - photos.length
-    if (room <= 0) return toast(`Up to ${MAX_PHOTOS} photos.`)
-    if (f.length > room) toast(`Only ${room} more fit (up to ${MAX_PHOTOS}).`)
-    for (const x of f.slice(0, room)) {
-      const small = await compressImage(x)
-      setPhotos((p) => (p.length < MAX_PHOTOS ? [...p, small] : p))
-    }
-  }
-
   async function toggleRecord() {
     if (!rec.recording) return rec.start()
     const r = await rec.stop()
@@ -116,6 +105,8 @@ export default function NewEntry() {
   /** Saves; then goes back, or runs `then` (the leave box's Save goes where you were heading). False if something is missing. */
   async function save(then?: () => void): Promise<boolean> {
     if (saving) return false
+    const photos = await ready()
+    if (!photos) return false
     let voice = audio
     if (rec.recording) {
       const r = await rec.stop()
@@ -192,7 +183,7 @@ export default function NewEntry() {
           aria-invalid={!!textError}
           className="block w-full resize-none bg-transparent px-5 pb-2 pt-5 text-[17px] leading-relaxed placeholder:text-stone-400 focus:outline-none" />
 
-        <PhotoStrip photos={photos} onChange={setPhotos} />
+        <PhotoStrip photos={photos} onChange={setPhotos} adding={adding} />
 
         {rec.recording && (
           <div className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-orange-50 px-3 py-2.5 text-sm font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300">

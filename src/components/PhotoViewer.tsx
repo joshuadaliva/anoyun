@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react'
+import { openUrl, toBlob, type Media } from '../lib/media'
 import { playSwipe } from '../lib/sounds'
 
 /**
@@ -9,7 +10,7 @@ import { playSwipe } from '../lib/sounds'
  * Pinch or double-tap to zoom, drag to move around when zoomed, swipe sideways for the next photo,
  * swipe down (or tap X) to close.
  */
-export function PhotoViewer({ photos, index, onClose }: { photos: Blob[]; index: number | null; onClose: () => void }) {
+export function PhotoViewer({ photos, index, onClose }: { photos: Media[]; index: number | null; onClose: () => void }) {
   return createPortal(
     <AnimatePresence>
       {index !== null && photos.length > 0 && <Viewer photos={photos} start={index} onClose={onClose} />}
@@ -23,18 +24,18 @@ const MAX = 4
 const STRIP_FROM = 7
 const SLIDE = { type: 'tween', duration: 0.24, ease: [0.25, 0.8, 0.3, 1] } as const
 
-/** One object URL per photo for as long as the viewer is open (no reloading while swiping) */
-function useBlobUrls(photos: Blob[]) {
+/** One address per photo for as long as the viewer is open (no reloading while swiping) */
+function useBlobUrls(photos: Media[]) {
   const [urls, setUrls] = useState<string[]>([])
   useEffect(() => {
-    const list = photos.map((p) => URL.createObjectURL(p))
-    setUrls(list)
-    return () => list.forEach((u) => URL.revokeObjectURL(u))
+    const list = photos.map(openUrl)
+    setUrls(list.map((x) => x.url))
+    return () => list.forEach((x) => x.close())
   }, [photos])
   return urls
 }
 
-function Viewer({ photos, start, onClose }: { photos: Blob[]; start: number; onClose: () => void }) {
+function Viewer({ photos, start, onClose }: { photos: Media[]; start: number; onClose: () => void }) {
   const [i, setI] = useState(Math.min(start, photos.length - 1))
   const [zoomed, setZoomed] = useState(false)
   const [chrome, setChrome] = useState(true) // top bar visible; a single tap hides/shows it
@@ -213,7 +214,7 @@ function Viewer({ photos, start, onClose }: { photos: Blob[]; start: number; onC
   }
 
   async function save() {
-    const blob = photos[i]
+    const blob = await toBlob(photos[i])
     const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')
     const file = new File([blob], `photo-${i + 1}.${ext}`, { type: blob.type || 'image/jpeg' })
     if (navigator.canShare?.({ files: [file] })) {

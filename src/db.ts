@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { browserDisk } from './lib/browserDisk'
+import { phoneFiles } from './lib/files'
 import { uid } from './lib/format'
 import { LocalDb } from './lib/localDb'
 import { openSql, removeSql } from './lib/sqlite'
@@ -10,7 +11,7 @@ import type {
 } from './types'
 
 const NAME = 'anoyun'
-const disk = Capacitor.isNativePlatform() ? sqliteDisk(() => openSql(NAME), () => removeSql(NAME)) : browserDisk(NAME)
+const disk = Capacitor.isNativePlatform() ? sqliteDisk(() => openSql(NAME), () => removeSql(NAME), phoneFiles) : browserDisk(NAME)
 
 const base: LocalDb = new LocalDb(disk, async () => {
   // A new database starts with these "Did I already do it?" buttons

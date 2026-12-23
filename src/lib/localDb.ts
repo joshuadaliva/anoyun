@@ -18,12 +18,14 @@ export type DiskOp =
 export interface Disk {
   open(tables: string[]): Promise<void>
   load(table: string): Promise<object[]>
-  /** What `write` gets as `data`. Throws when the row can't be saved. */
+  /** What `write` gets as `data`. May put saved files in the row in place of new photos. Throws when it can't be saved. */
   encode(row: object): unknown
   /** All or nothing */
   write(ops: DiskOp[]): Promise<void>
   /** Delete everything */
   wipe(): Promise<void>
+  /** Remove files no row uses. Gives how many. */
+  tidy?(): Promise<number>
 }
 
 type Row = Record<string, unknown>

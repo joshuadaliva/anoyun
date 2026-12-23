@@ -14,9 +14,11 @@ import { Field, PageHeader, Photo } from '../components/ui'
 import { toast } from '../store'
 import { Maximize2, Navigation, SquareParking } from 'lucide-react'
 import { IconTile } from '../components/Icon'
+import type { Media } from '../lib/media'
 
 export default function ParkingPage() {
-  const active = useLiveQuery(() => db.parking.orderBy('createdAt').reverse().filter((p) => p.active).first())
+  // Undefined = still loading, null = no spot saved now
+  const active = useLiveQuery(async () => (await db.parking.orderBy('createdAt').reverse().filter((p) => p.active).first()) ?? null)
   const past = useLiveQuery(() => db.parking.orderBy('createdAt').reverse().filter((p) => !p.active).limit(5).toArray())
   return (
     <div>
@@ -46,7 +48,7 @@ export default function ParkingPage() {
 
 function SaveParking() {
   const [note, setNote] = useState('')
-  const [photos, setPhotos] = useState<Blob[]>([])
+  const [photos, setPhotos] = useState<Media[]>([])
   const [timer, setTimer] = useState('')
   const [busy, setBusy] = useState(false)
 

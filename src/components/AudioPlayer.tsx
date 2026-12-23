@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { duration as fmt } from '../lib/format'
+import type { Media } from '../lib/media'
 
 const BARS = 32
 
@@ -9,7 +10,7 @@ const BARS = 32
  * and the length. Tap or drag the waveform to jump.
  * The phone's built-in <audio> often shows "0:00" for recorded WebM files, so we show the length we saved.
  */
-export function AudioPlayer({ src, knownDuration, blob }: { src: string; knownDuration?: number; blob?: Blob }) {
+export function AudioPlayer({ src, knownDuration, blob }: { src: string; knownDuration?: number; blob?: Media }) {
   const el = useRef<HTMLAudioElement>(null)
   const wave = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState(false)
@@ -67,7 +68,7 @@ export function AudioPlayer({ src, knownDuration, blob }: { src: string; knownDu
 }
 
 /** Loudness of the recording in BARS slices (0–1), read once from the audio. Falls back to a fixed pattern. */
-function usePeaks(blob: Blob | undefined, key: string) {
+function usePeaks(blob: Media | undefined, key: string) {
   const [peaks, setPeaks] = useState<number[]>(() => fallback(key))
   useEffect(() => {
     if (!blob) return

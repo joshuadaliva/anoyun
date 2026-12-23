@@ -1,7 +1,7 @@
 # AnoYun mobile app: plan
 
 Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
-**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A is written and tested on the computer: every screen now uses SQLite. It still has to be checked on the phone.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) is written and tested with made-up photos and recordings in AnoYun Dev on the phone. Still to try there: the real camera and microphone, and sending a saved photo and recording to the AI. Next is 2C.
 
 ## Decisions
 
@@ -130,6 +130,9 @@ stay fast with 5,000 notes.
 - Save each one as a file. The note keeps its name, size and type
 - Update the places that show, play, edit, compare or send them to the AI
 - Delete unused files when the app opens, never right after a delete, so Undo works
+- The file is always written before its note. If the app closes midway, the leftover file is removed 15 seconds after the next opening
+- The files are in the app's private folder (`src/lib/files.ts`). Only this file talks to the file plugin
+- Photos are made smaller in about 0.4 seconds instead of 3 or more, and Save waits for photos that aren't ready (`src/lib/usePhotos.ts`)
 
 **Done when:** adding, viewing, editing, deleting and Undo work for photos and recordings, and nothing is lost if the app
 is closed in the middle of a save.

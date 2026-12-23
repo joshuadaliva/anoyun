@@ -8,10 +8,12 @@ export async function compressImage(file: Blob, max = 1600, quality = 0.82): Pro
     const canvas = document.createElement('canvas')
     canvas.width = w
     canvas.height = h
-    canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h)
+    canvas.getContext('2d', { willReadFrequently: true })!.drawImage(bmp, 0, 0, w, h)
     bmp.close()
-    const out = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality))
-    return out && out.size < file.size ? out : file
+    // Not canvas.toBlob: phones do that in the background, and it took 3 seconds a photo instead of 0.2
+    const url = canvas.toDataURL('image/jpeg', quality)
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    return bytes.length && bytes.length < file.size ? new Blob([bytes], { type: 'image/jpeg' }) : file
   } catch {
     return file
   }

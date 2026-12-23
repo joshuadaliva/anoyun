@@ -21,17 +21,21 @@ import { RelatedEntries } from '../components/RelatedEntries'
 export default function MemoryDetail() {
   const { id } = useParams()
   const nav = useNavigate()
-  const m = useLiveQuery(() => db.memories.get(id!), [id])
+  // Undefined = still loading, null = there is no such note
+  const m = useLiveQuery(async () => (await db.memories.get(id!)) ?? null, [id])
   const people = useLiveQuery(async () => (m?.peopleIds.length ? (await db.people.bulkGet(m.peopleIds)).filter(Boolean) : []), [m]) ?? []
   const audioUrl = useBlobUrl(m?.audio)
   const [viewing, setViewing] = useState<number | null>(null)
+  /** Deleted here: "not found" must not flash before the page closes */
+  const [deleting, setDeleting] = useState(false)
 
-  if (m === undefined) return null
+  if (m === undefined || (m === null && deleting)) return null
   if (m === null) return <PageHeader title="Memory not found" />
 
   async function remove() {
     const copy = m!
     if (!await confirmDelete({ title: 'Delete this memory?', body: `“${(copy.ai?.title || copy.text || copy.transcript || 'Voice note').slice(0, 60)}”${copy.audio ? ' and its recording' : ''}${copy.photos.length ? ` and ${copy.photos.length} photo${copy.photos.length > 1 ? 's' : ''}` : ''} will be removed.` })) return
+    setDeleting(true)
     const restore = await deleteMemory(copy.id)
     nav(-1)
     toast('Memory deleted.', { label: 'Undo', run: restore }, 6000)

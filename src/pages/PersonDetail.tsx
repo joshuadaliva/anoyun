@@ -17,12 +17,15 @@ import { Cake, Trash2 } from 'lucide-react'
 export default function PersonDetail() {
   const { id } = useParams()
   const nav = useNavigate()
-  const person = useLiveQuery(() => db.people.get(id!), [id])
+  // Undefined = still loading, null = there is no such person
+  const person = useLiveQuery(async () => (await db.people.get(id!)) ?? null, [id])
   const memories = useLiveQuery(() => db.memories.where('peopleIds').equals(id!).reverse().sortBy('createdAt'), [id])
   const debts = useLiveQuery(() => db.debts.where('personId').equals(id!).filter((d) => !d.settled).toArray(), [id])
   const [editing, setEditing] = useState(false)
+  /** Deleted here: "not found" must not flash before the page closes */
+  const [deleting, setDeleting] = useState(false)
 
-  if (person === undefined) return null
+  if (person === undefined || (person === null && deleting)) return null
   if (person === null) return <PageHeader title="Person not found" />
 
   const bday = person.birthday ? nextBirthday(person.birthday) : null
@@ -30,6 +33,7 @@ export default function PersonDetail() {
   async function remove() {
     const copy = person!
     if (!await confirmDelete({ title: `Delete ${copy.name}?`, body: 'Their details are deleted. Memories and debts with them are kept.' })) return
+    setDeleting(true)
     await db.people.delete(copy.id)
     nav('/people', { replace: true })
     toast(`${copy.name} deleted. Memories were kept.`, { label: 'Undo', run: () => db.people.put(copy) }, 6000)

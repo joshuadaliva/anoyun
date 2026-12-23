@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Icon } from './Icon'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { RingsEmpty } from './Rings'
+import type { Media } from '../lib/media'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 34 } as const
 
@@ -116,7 +117,7 @@ export function Empty({ icon, orbit, title, hint, children }: { icon: LucideIcon
   return <RingsEmpty icon={icon} orbit={orbit} title={title} hint={hint} action={children} />
 }
 
-export function Photo({ blob, className = '', onClick }: { blob: Blob; className?: string; onClick?: () => void }) {
+export function Photo({ blob, className = '', onClick }: { blob: Media; className?: string; onClick?: () => void }) {
   const url = useBlobUrl(blob)
   if (!url) return null
   return <img src={url} alt="" onClick={onClick} className={`object-cover ${className}`} />

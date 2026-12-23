@@ -12,6 +12,7 @@ import { Icon } from '../components/Icon'
 import { Fab, Field, PageHeader, Photo, Sheet } from '../components/ui'
 import { EmptyThingsExamples } from '../components/EmptyPreview'
 import { PhotoViewer } from '../components/PhotoViewer'
+import type { Media } from '../lib/media'
 import { toast, confirmDelete } from '../store'
 import { Box, Maximize2 } from 'lucide-react'
 import { IconTile } from '../components/Icon'
@@ -91,7 +92,7 @@ function AddPlacement({ open, onClose, names, presetName = '' }: { open: boolean
   const [name, setName] = useState(presetName)
   const [location, setLocation] = useState('')
   const [phrase, setPhrase] = useState('')
-  const [photos, setPhotos] = useState<Blob[]>([])
+  const [photos, setPhotos] = useState<Media[]>([])
   const [thinking, setThinking] = useState(false)
 
   function fromPhrase(text: string) {
@@ -152,7 +153,7 @@ function AddPlacement({ open, onClose, names, presetName = '' }: { open: boolean
 function ItemSheet({ item, onClose }: { item: Item | null; onClose: () => void }) {
   const history = useLiveQuery(async () => (item ? db.placements.where('itemId').equals(item.id).reverse().sortBy('createdAt') : []), [item?.id]) ?? []
   const [moving, setMoving] = useState(false)
-  const [viewing, setViewing] = useState<Blob | null>(null)
+  const [viewing, setViewing] = useState<Media | null>(null)
   async function remove() {
     if (!item) return
     const placements = await db.placements.where('itemId').equals(item.id).toArray()

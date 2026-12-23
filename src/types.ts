@@ -1,3 +1,5 @@
+import type { Media } from './lib/media'
+
 export type Mood = 'great' | 'good' | 'okay' | 'bad' | 'awful'
 
 export interface GeoPoint {
@@ -13,11 +15,11 @@ export interface Memory {
   /** yyyy-MM-dd, the day this memory belongs to */
   date: string
   text: string
-  audio?: Blob
+  audio?: Media
   audioDuration?: number
   /** pending = recorded offline, waiting for Phase 2 transcription */
   transcription?: 'pending' | 'done'
-  photos: Blob[]
+  photos: Media[]
   tags: string[]
   peopleIds: string[]
   place?: string
@@ -158,7 +160,7 @@ export interface Person {
   relation?: string
   likes?: string
   notes?: string
-  photo?: Blob
+  photo?: Media
   createdAt: number
 }
 
@@ -174,7 +176,7 @@ export interface Placement {
   id: string
   itemId: string
   location: string
-  photo?: Blob
+  photo?: Media
   createdAt: number
 }
 
@@ -201,7 +203,7 @@ export interface Parking {
   createdAt: number
   location?: GeoPoint
   note?: string
-  photo?: Blob
+  photo?: Media
   timerEnd?: number
   active: boolean
 }

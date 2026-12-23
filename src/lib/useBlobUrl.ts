@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { openUrl, type Media } from './media'
 
-export function useBlobUrl(blob?: Blob) {
+/** An address for showing a photo or playing a recording */
+export function useBlobUrl(media?: Media) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
-    if (!blob) return setUrl(undefined)
-    const u = URL.createObjectURL(blob)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [blob])
+    if (!media) return setUrl(undefined)
+    const { url, close } = openUrl(media)
+    setUrl(url)
+    return close
+  }, [media])
   return url
 }

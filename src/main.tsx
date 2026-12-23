@@ -10,7 +10,10 @@ import { watchTheme } from './lib/theme'
 import './index.css'
 
 // Open the notes right away (a problem is shown by components/DbNotice.tsx)
-db.ready().catch((e: unknown) => console.error('Could not open the database', e))
+db.ready().then(() => {
+  // Photos of notes deleted before the app was last closed. Later, so it doesn't slow down opening.
+  setTimeout(() => { db.disk.tidy?.().catch((e: unknown) => console.warn('Could not remove unused files', e)) }, 15_000)
+}).catch((e: unknown) => console.error('Could not open the database', e))
 
 // Light / dark mode (also follows the phone when set to System)
 watchTheme()

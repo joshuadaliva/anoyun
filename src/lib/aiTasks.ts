@@ -6,6 +6,7 @@ import { toWav } from './wav'
 import { cleanDate } from './format'
 import { sameItem } from './plans'
 import type { KnownItem } from './planStore'
+import type { Media } from './media'
 
 const today = () => format(new Date(), "EEEE, MMMM d, yyyy 'at' h:mm a")
 
@@ -16,8 +17,8 @@ The speaker may use Filipino, English, or Taglish (mixed). Keep the original lan
 Add natural punctuation. If several people talk, start each speaker's turn on a new line.
 If there is no speech, return an empty transcript.`
 
-export async function transcribe(audio: Blob): Promise<string> {
-  const run = async (blob: Blob) => {
+export async function transcribe(audio: Media): Promise<string> {
+  const run = async (blob: Media) => {
     const r = await generateJson<{ transcript: string }>({
       parts: [{ text: TRANSCRIBE_PROMPT }, await inlinePart(blob)],
       schema: { type: 'object', properties: { transcript: { type: 'string' } }, required: ['transcript'] },
@@ -38,7 +39,7 @@ export async function transcribe(audio: Blob): Promise<string> {
 
 // ---------- Photo to text ----------
 
-export async function readPhoto(photo: Blob): Promise<{ text: string; description: string }> {
+export async function readPhoto(photo: Media): Promise<{ text: string; description: string }> {
   const r = await generateJson<{ text: string; description: string }>({
     parts: [
       { text: 'Read this photo. "text": every readable word (receipts, whiteboards, letters, signs, screens), keeping line breaks; empty if there is none. "description": one short sentence describing the photo.' },
