@@ -17,7 +17,7 @@ import { DictateButton } from '../components/DictateButton'
 import { CheckinHint, DayChoice, LeaveDialog, PeopleRow, Row, Switch, TimeChoice, pill } from '../components/EntryParts'
 import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
 import { AudioPlayer } from '../components/AudioPlayer'
-import { PageHeader, spring } from '../components/ui'
+import { PageHeader, barFade, spring } from '../components/ui'
 import { toast } from '../store'
 
 /**
@@ -273,13 +273,13 @@ export default function NewEntry() {
 
       {/* Save, always in reach (portaled: the page sits in a transformed motion.div) */}
       {createPortal(
-        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-stone-200 bg-paper/95 px-4 pt-3 dark:border-stone-800 dark:bg-[#12100e]/95"
+        <motion.div {...barFade} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-stone-200 bg-paper/95 px-4 pt-3 dark:border-stone-800 dark:bg-[#12100e]/95"
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <motion.button onClick={() => save()} whileTap={{ scale: 0.97 }} disabled={saving}
             className="btn-primary w-full py-3.5 text-base">
             <Check className="h-5 w-5" strokeWidth={2.5} /> Save {kind}
           </motion.button>
-        </div>,
+        </motion.div>,
         document.body,
       )}
 

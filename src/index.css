@@ -128,3 +128,8 @@
   100% { background-color: transparent; }
 }
 .focus-row { animation: focus-row 2.6s ease-out 0.3s both; }
+
+/* Long lists (LongList.tsx). A page that is leaving gets restyled as a whole, which took long with 100+ cards: the
+   ones you can't see are skipped, at the size they had. */
+[data-slot] { contain-intrinsic-height: auto 100px; }
+.leaving [data-slot]:not([data-near]) { content-visibility: hidden; }

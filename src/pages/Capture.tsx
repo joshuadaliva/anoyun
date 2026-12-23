@@ -16,7 +16,7 @@ import { DictateButton } from '../components/DictateButton'
 import { MAX_PHOTOS, PhotoStrip } from '../components/PhotoStrip'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { CheckinHint, DayChoice, LeaveDialog, PeopleRow, Row, Switch, TagsRow, TimeChoice, pill, splitTags } from '../components/EntryParts'
-import { PageHeader, Sheet } from '../components/ui'
+import { PageHeader, Sheet, barFade } from '../components/ui'
 import { dictationSupported } from '../lib/speech'
 import { toast } from '../store'
 
@@ -375,13 +375,13 @@ export default function Capture() {
       {kind !== 'note' && day && <CheckinHint kind={kind} due={time ? `${day}T${time}` : day} />}
 
       {createPortal(
-        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-stone-200 bg-paper/95 px-4 pt-3 dark:border-stone-800 dark:bg-[#12100e]/95"
+        <motion.div {...barFade} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-stone-200 bg-paper/95 px-4 pt-3 dark:border-stone-800 dark:bg-[#12100e]/95"
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <motion.button onClick={() => save()} whileTap={dirty ? { scale: 0.97 } : undefined} disabled={saving || !dirty}
             className={dirty ? 'btn-primary w-full py-3.5 text-base' : 'btn w-full bg-stone-200 py-3.5 text-base text-stone-500 disabled:opacity-100 dark:bg-stone-800 dark:text-stone-500'}>
             <Check className="h-5 w-5" strokeWidth={2.5} /> {dirty ? 'Save changes' : 'No changes yet'}
           </motion.button>
-        </div>,
+        </motion.div>,
         document.body,
       )}
 

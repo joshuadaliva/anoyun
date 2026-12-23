@@ -9,6 +9,12 @@ import { RingsEmpty } from './Rings'
 
 export const spring = { type: 'spring', stiffness: 420, damping: 34 } as const
 
+/** Bottom sheets: no bounce, or the sheet rises past its place and shows a gap under it */
+const sheetSpring = { type: 'spring', stiffness: 500, damping: 46 } as const
+
+/** Bars fixed to the bottom of a page (Save, the Ask box). They are drawn outside the page, so they fade along with it by themselves. */
+export const barFade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.18 } } as const
+
 /** Page title like the design: room above, back arrow, big title + one quiet line. No icon tile. */
 export function PageHeader({ title, subtitle, back = true, right }: {
   title: string; subtitle?: ReactNode; back?: boolean; right?: ReactNode
@@ -86,7 +92,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             // Bottom padding = normal padding + the phone's gesture/nav bar (pb-safe alone dropped it to 0 in a browser tab)
             style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom))' }}
             className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white outline-none p-5 pt-2 sm:rounded-3xl dark:bg-stone-900"
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={spring}
+            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetSpring}
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) onClose() }}>
             <div className="flex cursor-grab touch-none justify-center pb-2 pt-1 active:cursor-grabbing" onPointerDown={(e) => drag.start(e)}>
@@ -128,6 +134,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 export function Fab({ onClick, label, icon = 'plus' }: { onClick: () => void; label: string; icon?: string }) {
   return createPortal(
     <motion.button onClick={onClick} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...spring, delay: 0.15 }} whileTap={{ scale: 0.92 }}
+      exit={{ scale: 0.9, opacity: 0, transition: { duration: 0.15 } }} // leaves together with its page
       // Sits just above the nav bar (4rem tall + the phone's safe area), not floating mid-screen
       style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
       className="btn-primary fixed right-5 z-[45] rounded-full px-5 py-3.5 shadow-lg shadow-stone-900/10 sm:right-[calc(50%-15rem)]">

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AudioLines, CalendarDays, Car, ChevronRight, CircleCheckBig, HandCoins, Images, ListTodo, MapPin, PackageSearch, Sparkles, Star } from 'lucide-react'
@@ -10,12 +11,24 @@ import { duration, time } from '../lib/format'
 import { moodOf } from '../lib/constants'
 import { Photo } from './ui'
 
+/** What each card showed last, while the app is open */
+const kept = new Map<string, unknown>()
+/**
+ * A live query that starts from its last answer. Tags and names load just after the card, which makes it taller:
+ * going back to a long list, all those cards growing at once made the page jump.
+ */
+function useKeptQuery<T>(key: string, query: () => Promise<T> | T): T | undefined {
+  const value = useLiveQuery(query, [key], kept.get(key) as T | undefined)
+  useEffect(() => { if (value !== undefined) kept.set(key, value) }, [key, value])
+  return value
+}
+
 /**
  * A saved note. Flat white card: title (if the AI made one), the words, photos, then one quiet meta line.
  * In the timeline the time sits on the rail, so `showTime` is off there.
  */
 export function MemoryCard({ m, showDate = false, showTime = true }: { m: Memory; showDate?: boolean; showTime?: boolean }) {
-  const people = useLiveQuery(() => (m.peopleIds.length ? db.people.bulkGet(m.peopleIds) : []), [m.peopleIds.join()]) ?? []
+  const people = useKeptQuery(`people ${m.peopleIds.join()}`, () => (m.peopleIds.length ? db.people.bulkGet(m.peopleIds) : [])) ?? []
   const body = m.text || m.transcript
   const transcribing = useApp((s) => s.transcribingId === m.id)
 
@@ -80,7 +93,7 @@ export function MemoryCard({ m, showDate = false, showTime = true }: { m: Memory
 
 /** The tappable chips for what a note made: photo suggestions, then Task / Event / Where is it / … Renders nothing when there are none. */
 export function FiledChips({ m, className = '' }: { m: Memory; className?: string }) {
-  const plans = useLiveQuery(() => plansOf(m.id), [m.id])
+  const plans = useKeptQuery(`plans ${m.id}`, () => plansOf(m.id))
   const allTasks = plans?.tasks.length ?? 0
   const tasks = plans?.tasks.filter((t) => !t.done).length ?? 0
   // What the AI filed from this note into the tools, so the timeline doesn't show it twice

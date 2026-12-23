@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Link } from 'react-router'
+import { Link, useNavigationType } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { format, isThisYear, isToday, isYesterday, parseISO, differenceInCalendarDays, subDays } from 'date-fns'
 import { ArrowUp, CalendarDays, Car, ChevronRight, ListTodo, NotebookPen, HandCoins, HardDriveDownload, PackageSearch, Star } from 'lucide-react'
@@ -11,6 +11,7 @@ import { BACKUP_EVERY, QUICK_ACTIONS } from '../lib/constants'
 import { ago, dayKey, peso, time } from '../lib/format'
 import { exportBackup } from '../lib/backup'
 import { MemoryCard } from '../components/MemoryCard'
+import { LongList, Slot } from '../components/LongList'
 import { ScrollReveal } from '../components/ui'
 import { EmptyAll } from '../components/EmptyPreview'
 import { toast } from '../store'
@@ -19,6 +20,7 @@ import { WeekStrip } from '../components/WeekStrip'
 import { allEvents, allTasks } from '../lib/plans'
 import { filedIds } from '../lib/autoFile'
 import { smoothScroll } from '../lib/scroll'
+import { useGradual } from '../lib/useGradual'
 import { totalOpen, withBalances } from '../lib/debts'
 
 /** Everything you record, in one stream: notes plus what the tools logged. */
@@ -30,15 +32,20 @@ type Entry =
   | { kind: 'debt'; id: string; ts: number; day: string; d: Debt }
 
 const PAGE_DAYS = 30
+/** How far back "Show earlier" had loaded, so going back can return to an old day */
+let lastSpan = PAGE_DAYS
 
 export default function Timeline() {
-  const [span, setSpan] = useState(PAGE_DAYS)
+  const how = useNavigationType()
+  const [span, setSpan] = useState(how === 'POP' ? lastSpan : PAGE_DAYS)
+  useEffect(() => { lastSpan = span }, [span])
   // Day picked in the week strip: scroll to it once it's on screen
   const [picked, setPicked] = useState<string | null>(null)
   const stripRef = useRef<HTMLDivElement>(null)
 
   function pickDay(day: string, count: number) {
     if (!count) return toast(`Nothing saved on ${format(parseISO(day), 'EEEE, MMM d')}.`)
+    drawAll()
     setPicked(day)
     // Load far enough back to include it
     const back = differenceInCalendarDays(new Date(), parseISO(day)) + 1
@@ -84,11 +91,16 @@ export default function Timeline() {
     return { entries, older }
   }, [span])
 
-  const days = new Map<string, Entry[]>()
-  for (const e of data?.entries ?? []) {
-    if (!days.has(e.day)) days.set(e.day, [])
-    days.get(e.day)!.push(e)
-  }
+  const days = useMemo(() => {
+    const out = new Map<string, Entry[]>()
+    for (const e of data?.entries ?? []) {
+      if (!out.has(e.day)) out.set(e.day, [])
+      out.get(e.day)!.push(e)
+    }
+    return out
+  }, [data])
+  // Whole days only, so a day's count is always right
+  const { slot, drawAll } = useGradual(useMemo(() => [...days].map(([id, list]) => ({ id, size: list.length })), [days]))
 
   useEffect(() => {
     if (!picked) return
@@ -111,10 +123,17 @@ export default function Timeline() {
 
       {data && days.size === 0 && !data.older && <EmptyAll />}
 
-      {[...days].map(([day, list], i) => <DaySection key={day} day={day} list={list} flash={picked === day} first={i === 0} />)}
+      <LongList>
+        {[...days].map(([day, list], i) => (
+          // First day sits closer to the cards above; later days keep a bigger gap so each day stands apart
+          <Slot key={day} id={day} show={slot(i)} className={i ? 'mt-6' : 'mt-2'}>
+            <DaySection day={day} list={list} flash={picked === day} />
+          </Slot>
+        ))}
+      </LongList>
 
       {data && days.size === 0 && data.older && <p className="muted py-10 text-center">Nothing in the last {span} days.</p>}
-      {data?.older && <button onClick={() => setSpan(span + PAGE_DAYS)} className="btn-ghost mt-6 w-full">Show earlier</button>}
+      {data?.older && (!days.size || slot(days.size - 1) !== null) && <button onClick={() => setSpan(span + PAGE_DAYS)} className="btn-ghost mt-6 w-full">Show earlier</button>}
     </div>
   )
 }
@@ -135,10 +154,11 @@ function BackToWeek({ target }: { target: RefObject<HTMLDivElement | null> }) {
   }, [target])
 
   return createPortal(
-    <AnimatePresence>
+    // propagate: it also leaves when the whole page does
+    <AnimatePresence propagate>
       {away && (
         <div style={{ bottom: 'calc(5.25rem + env(safe-area-inset-bottom))' }} className="pointer-events-none fixed inset-x-0 z-[45] flex justify-center">
-          <motion.button key="top" initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.9 }}
+          <motion.button key="top" initial={{ opacity: 0, y: 16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.9, transition: { duration: 0.15 } }}
             transition={{ type: 'spring', stiffness: 500, damping: 32 }} whileTap={{ scale: 0.92 }}
             onClick={() => { navigator.vibrate?.(10); smoothScroll(() => window.scrollTo({ top: 0, behavior: 'smooth' })) }}
             className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-stone-900/15 dark:bg-stone-100 dark:text-stone-900">
@@ -163,11 +183,10 @@ function dayTitle(key: string) {
   return { title: format(d, isThisYear(d) ? 'MMMM d' : 'MMMM d, yyyy'), sub: format(d, 'EEEE') }
 }
 
-function DaySection({ day, list, flash, first }: { day: string; list: Entry[]; flash?: boolean; first?: boolean }) {
+const DaySection = memo(function DaySection({ day, list, flash }: { day: string; list: Entry[]; flash?: boolean }) {
   const { title, sub } = dayTitle(day)
-  // First day sits closer to the cards above; later days keep a bigger gap so each day stands apart
   return (
-    <section id={`day-${day}`} className={`${first ? 'mt-2' : 'mt-6'} scroll-mt-28`}>
+    <section id={`day-${day}`} className="scroll-mt-28">
       <header className={`sticky top-14 z-10 -mx-4 flex items-baseline gap-2 px-4 py-2 transition-colors duration-500 ${flash ? 'bg-orange-100 dark:bg-orange-500/15' : 'bg-paper dark:bg-[#12100e]'}`}>
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
         <span className="text-xs font-medium text-stone-600 dark:text-stone-400">{sub} · {list.length}</span>
@@ -184,7 +203,7 @@ function DaySection({ day, list, flash, first }: { day: string; list: Entry[]; f
       </ol>
     </section>
   )
-}
+})
 
 /** Small things the tools logged: one quiet line, not a card */
 /** Something saved into a tool (Where is it, checks, parking, debts): looks like a note card, with the same small tool tag at the bottom */

@@ -68,14 +68,14 @@ export default function Checks() {
             <motion.button key={t.id} onClick={() => log(t)} whileTap={{ scale: 0.93 }} layout
               animate={flash === t.id ? { scale: [1, 1.05, 1] } : {}} transition={{ duration: 0.35 }}
               className={`card relative flex flex-col items-start gap-1 overflow-hidden text-left ${done ? '!border-orange-300 !bg-orange-50 dark:!border-orange-500/40 dark:!bg-orange-500/10' : ''} ${manage ? 'border-dashed !border-orange-400' : ''}`}>
-              <span className={`mb-1 flex h-10 w-10 items-center justify-center rounded-xl ${done ? 'bg-orange-500 text-white' : 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400'}`}><TIcon className="h-5 w-5" /></span>
-              <span className="font-semibold leading-tight">{t.label}</span>
-              <span className="text-xs text-stone-500 dark:text-stone-400">
+              <motion.span layout="position" className={`mb-1 flex h-10 w-10 items-center justify-center rounded-xl ${done ? 'bg-orange-500 text-white' : 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400'}`}><TIcon className="h-5 w-5" /></motion.span>
+              <motion.span layout="position" className="font-semibold leading-tight">{t.label}</motion.span>
+              <motion.span layout="position" className="text-xs text-stone-500 dark:text-stone-400">
                 {s?.last ? <>Last: <b className="text-stone-700 dark:text-stone-200">{s.last > Date.now() - 86_400_000 ? time(s.last) : prettyDay(dayKey(s.last))}</b> ({ago(s.last)})</> : 'Never logged'}
-              </span>
+              </motion.span>
               {t.dailyTarget ? (
-                <span className={`${done ? 'chip-on' : 'chip'} mt-1`}>{s?.today ?? 0}/{t.dailyTarget} today</span>
-              ) : done ? <span className="chip-on mt-1">Done today</span> : null}
+                <motion.span layout="position" className={`${done ? 'chip-on' : 'chip'} mt-1`}>{s?.today ?? 0}/{t.dailyTarget} today</motion.span>
+              ) : done ? <motion.span layout="position" className="chip-on mt-1">Done today</motion.span> : null}
               {manage && <Icon name="edit" className="absolute right-3 top-3 h-4 w-4 text-orange-500" />}
               {flash === t.id && (
                 <motion.span initial={{ scale: 0, opacity: 0.9 }} animate={{ scale: 8, opacity: 0 }} transition={{ duration: 0.7 }}

@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useLocation, useOutlet } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigationType, useOutlet } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { History, House, Search, Settings, Users, WifiOff } from 'lucide-react'
@@ -8,6 +8,7 @@ import { db } from '../db'
 import { useApp } from '../store'
 import { useOnline } from '../lib/useOnline'
 import { BACKUP_EVERY } from '../lib/constants'
+import { openAt, placeOf, savePlace, willOpenAt } from '../lib/scroll'
 import Welcome from '../pages/Welcome'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CheckInButton, CheckInSheet, useCheckinAutoOpen } from './CheckIn'
@@ -19,15 +20,35 @@ const tabs = [
   { to: '/people', icon: Users, label: 'People' },
 ]
 
-/** Keeps the old page on screen while it animates out */
-function AnimatedOutlet() {
-  const { pathname } = useLocation()
+/**
+ * Keeps the old page on screen while it animates out. The next page starts at its top; going back returns to where you
+ * were on that page.
+ */
+function AnimatedOutlet({ hideNav }: { hideNav: boolean }) {
+  const { pathname, key } = useLocation()
   const outlet = useOutlet()
+  const how = useNavigationType()
+  const at = useRef({ pathname, key })
+  const shown = useRef(pathname) // the page on screen: while it fades out, the address is already the next one's
+  const startAt = useRef(0)
+  useLayoutEffect(() => {
+    const was = at.current
+    if (was.key === key) return
+    at.current = { pathname, key }
+    // Quick taps can skip a page before it ever showed: the scroll isn't its own then
+    if (was.pathname === shown.current) savePlace(was.key)
+    if (was.pathname !== pathname) {
+      const place = how === 'POP' ? placeOf(key) : undefined
+      startAt.current = place?.y ?? 0
+      willOpenAt(place)
+    }
+  }, [pathname, key, how])
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }}
+    <AnimatePresence mode="wait" initial={false} onExitComplete={() => { shown.current = at.current.pathname; openAt(startAt.current) }}>
+      {/* The room for the bottom bar is the page's own: on <main> it shrank as you left, which moved a page scrolled to its end */}
+      <motion.div key={pathname} className={hideNav ? 'pb-10' : 'pb-32'} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }}
         exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}>
-        <Suspense fallback={<div className="min-h-[60dvh]" />}>{outlet}</Suspense>
+        {outlet}
       </motion.div>
     </AnimatePresence>
   )
@@ -55,7 +76,8 @@ export function Layout() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>{onboarded === false && !isInfo && <motion.div exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.35 }}><Welcome /></motion.div>}</AnimatePresence>
+      {/* Full screen itself: scaling it on the way out would shrink the fixed slides inside to nothing */}
+      <AnimatePresence>{onboarded === false && !isInfo && <motion.div className="fixed inset-0 z-[60]" exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.35 }}><Welcome /></motion.div>}</AnimatePresence>
 
       <div className="mx-auto min-h-dvh max-w-lg">
         {/* Solid (not see-through) so scrolled content never shows behind it */}
@@ -84,8 +106,8 @@ export function Layout() {
           </div>
         </header>
 
-        <main className={`px-4 ${hideNav ? 'pb-10' : 'pb-32'}`}>
-          <AnimatedOutlet />
+        <main className="px-4">
+          <AnimatedOutlet hideNav={hideNav} />
         </main>
 
         <AnimatePresence>
@@ -146,9 +168,10 @@ function BottomNav({ active, backupDue }: { active: number; backupDue: boolean }
   }, [])
   useEffect(() => {
     if (!size.w) return
-    // No tab active (e.g. Settings): no circle
-    const target = active < 0 ? -200 : ((active + 0.5) * size.w) / tabs.length
-    if (first.current || active < 0) { cx.set(target); first.current = false; return }
+    // No tab active (e.g. Settings): the circle fades out where it is, then fades in on the next tab without sliding
+    if (active < 0) { first.current = true; return }
+    const target = ((active + 0.5) * size.w) / tabs.length
+    if (first.current) { cx.set(target); first.current = false; return }
     const c = animate(cx, target, spring)
     return () => c.stop()
   }, [active, size.w, cx])

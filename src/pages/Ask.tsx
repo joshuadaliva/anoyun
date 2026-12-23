@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUp, History, Mic, Plus, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
+import { motion } from 'motion/react'
 import { setSetting } from '../db'
 import { ASK_SUGGESTIONS, removeConversation, useAsk } from '../lib/useAsk'
 import { Bubble, NoKeyNotice, Thinking } from '../components/AskParts'
 import { speechSupported, stopSpeaking } from '../lib/speak'
 import { duration } from '../lib/format'
 import { MoreMenu, type MenuItem } from '../components/MoreMenu'
-import { PageHeader } from '../components/ui'
+import { PageHeader, barFade } from '../components/ui'
 import { toast } from '../store'
 
 export default function Ask() {
@@ -78,7 +79,7 @@ export default function Ask() {
       </div>
 
       {createPortal(
-        <form onSubmit={(e) => { e.preventDefault(); submit(input) }}
+        <motion.form {...barFade} onSubmit={(e) => { e.preventDefault(); submit(input) }}
           className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-paper dark:border-stone-800 dark:bg-[#12100e]">
           <div className="mx-auto flex max-w-lg items-end gap-2 p-3">
             <button type="button" onClick={toggleVoice} disabled={!!busy}
@@ -114,7 +115,7 @@ export default function Ask() {
             )}
           </div>
           {rec.error && <p className="pb-2 text-center text-sm text-red-600">{rec.error}</p>}
-        </form>,
+        </motion.form>,
         document.body,
       )}
     </div>
