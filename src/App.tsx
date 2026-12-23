@@ -63,8 +63,7 @@ const router = createBrowserRouter([
       { path: '/help', lazy: info('help') },
       { path: '/ask', lazy: Ask },
       { path: '/conversations', lazy: Conversations },
-      // Spelled out (not isApp), so the website's build leaves the page out completely
-      ...(import.meta.env.MODE === 'app' ? [{ path: '/app-test', lazy: page(() => import('./pages/AppTest')) }] : []),
+      { path: '/app-test', lazy: page(() => import('./pages/AppTest')) },
       { path: '/tools', element: <Navigate to="/timeline" replace /> },
       { path: '*', element: <Home /> },
     ],

@@ -4,14 +4,14 @@
 
 *"Ano nga ba yun?"*
 
-A personal memory app that lives on your phone. Say it or type it once, and AnoYun sorts it into tasks, events, where you put things, and who owes you. Later, just ask.
-
-### [Open the app →](https://ano-nga-ba-yun.vercel.app)
+A personal memory app for Android that lives on your phone. Say it or type it once, and AnoYun sorts it into tasks, events, where you put things, and who owes you. Later, just ask.
 
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)
-![PWA](https://img.shields.io/badge/PWA-works_offline-f97316)
+![Android](https://img.shields.io/badge/Android-8_or_newer-f97316?logo=android&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor-9-119eff?logo=capacitor&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-on_the_phone-003b57?logo=sqlite&logoColor=white)
 ![Gemini](https://img.shields.io/badge/AI-Gemini-8e75b2?logo=googlegemini&logoColor=white)
 
 </div>
@@ -118,25 +118,20 @@ Stays on your phone, works offline, light and dark mode. Uses **your own** AI ke
 | 🖼️ **Text from photos** | Text in your photos (receipts, bills, signs) is read and becomes searchable. |
 | 🔔 **Reminders** | Add any task or event to your phone's calendar (.ics). |
 | 🔊 **Read aloud** | Ask's answers can be spoken back to you. |
-| 💾 **Backup & restore** | Export everything (with audio and photos) to one file. Your API key is never included. |
+| 💾 **Backup & restore** | Everything, with audio and photos, in one file in your Documents folder. Made by itself once a week. Your API key is never included. |
 
 ---
 
 ## Install it on your phone
 
-AnoYun is a web app you install from the browser. No Play Store or App Store needed.
+AnoYun is an Android app (Android 8 or newer). It isn't in the Play Store. A download page is coming.
 
-**Android (Chrome)**
-1. Open **[ano-nga-ba-yun.vercel.app](https://ano-nga-ba-yun.vercel.app)** in Chrome.
-2. Tap **⋮ → Add to Home screen → Install** (or open **Settings → Install app** inside AnoYun).
-3. Open **AnoYun** from your home screen. It now works like a normal app, even offline.
+1. Get the newest `AnoYun-….apk` from this repository's **Actions** tab (needs a GitHub account): open the latest **Android app** run, then **Artifacts**.
+2. Open the file on your phone. If Android asks, allow installing from this source.
 
-**iPhone / iPad (Safari)**
-1. Open **[ano-nga-ba-yun.vercel.app](https://ano-nga-ba-yun.vercel.app)** in Safari.
-2. Tap the **Share** button, then **Add to Home Screen → Add**.
-3. Open **AnoYun** from your home screen.
+> **Updates:** install the new APK over the old one. Your notes stay. **Don't uninstall first:** that deletes them.
 
-> **Updates:** when a new version is out, the app shows *"A new version is ready"*. Tap **Update**.
+**Coming from the website?** Open it, go to **Settings → Backup → Export**, then in the app open **Settings → Backup → Restore** and choose that file.
 
 ---
 
@@ -156,11 +151,11 @@ Your key is saved **only on your phone**. It is never put in backups and never s
 
 ### 2. Allow the microphone
 
-The first time you tap the mic, your browser asks to use the microphone. Tap **Allow**.
+The first time you tap the mic, your phone asks to use the microphone. Tap **Allow**.
 
-### 3. Make a backup now and then
+### 3. Keep a copy of your backup
 
-Everything lives only on your phone. If you clear your browser data or lose the phone, it's gone. In **Settings → Backup**, tap **Export** and keep the file somewhere safe (Google Drive, or email it to yourself). AnoYun reminds you weekly.
+Everything lives only on your phone. Once a week the app saves a backup in your phone's **Documents** folder, which stays even if you remove the app. If the phone itself is lost, that's gone too: in **Settings → Backup**, tap **Back up now**, then **Send a copy** to Google Drive.
 
 ---
 
@@ -182,7 +177,7 @@ Everything lives only on your phone. If you clear your browser data or lose the 
 
 ## Privacy
 
-- **No account and no server.** Your notes, voice recordings, and photos are stored in your browser's storage (IndexedDB) on your device only.
+- **No account and no server.** Your notes, voice recordings, and photos are stored in the app's private folder on your phone only.
 - **AI calls go straight from your phone to Google Gemini** with your own key: your recordings, photos, and the text of what you save (so Ask can find it), plus the questions you ask. On Google's free plan, Google may use this to improve its products. Without a key, nothing is sent to the AI. Details are in the app: **Settings → Privacy Policy**.
 - **Sensitive facts** in the Facts vault are encrypted with your PIN and are never sent to the AI.
 - **Backups** are a file you control. The API key is never included.
@@ -196,40 +191,36 @@ Everything lives only on your phone. If you clear your browser data or lose the 
 | Part | Built with |
 |---|---|
 | UI | React 19, TypeScript, Tailwind CSS 4, Motion, Lucide icons |
-| Storage | IndexedDB via Dexie 4 (offline-first, live queries) |
+| App | Capacitor 9 (Android) |
+| Storage | SQLite on the phone, with rows kept in memory and live queries (`src/lib/localDb.ts`). Photos and recordings are files |
 | AI | Google Gemini via `@google/genai` (transcription, extraction, embeddings, chat) |
 | Search | Fuse.js (fuzzy) + on-device vector index for Ask |
-| PWA | vite-plugin-pwa (Workbox), installable, offline |
-| Build / Host | Vite 8, deployed on Vercel |
+| Build | Vite 8, APKs built by GitHub Actions |
 
 ### Run it locally
 
-Needs **Node.js 22+**.
+Needs **Node.js 24+**.
 
 ```bash
 git clone https://github.com/joshuadaliva/anoyun.git
 cd anoyun
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # the screens in a browser: http://localhost:5173
 ```
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the dev server with hot reload |
-| `npm run build` | Type-check and build to `dist/` |
-| `npm run preview` | Serve the build with the offline service worker (http://localhost:4173) |
-| `npm run icons` | Regenerate the app icons from `public/icon.svg` |
+| `npm run dev` | The screens in a browser on the computer, for quick work. Notes are kept in the browser, only for trying things |
+| `npm run phone` | The app on a phone over USB, with live reload (see `docs/mobile-app-plan.md`) |
+| `npm test` | Test the database, photo files and backups |
+| `npm run build` | Type-check, build to `dist/`, and copy it into the Android project |
+| `npm run icons:android` | Make the Android icons again from `public/icon.svg` |
 
 No `.env` is needed. The Gemini key is entered in the app's Settings.
 
-### Deploy
+### The Android app
 
-`dist/` is a static site. Host it on any HTTPS static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages). HTTPS is required for installing, the microphone, and GPS.
-
-```bash
-npm run build
-npx vercel --prod
-```
+Pushing the `mobile-app` branch builds and signs two APKs: **AnoYun**, and **AnoYun Dev** for `npm run phone`. Every version has to be signed with the same key, or Android refuses the update. The key is never in this repository.
 
 ### Project layout
 
@@ -237,10 +228,12 @@ npx vercel --prod
 src/
 ├─ pages/        # one file per screen (Home, Timeline, Ask, Tasks, Events, Where, Debts, …)
 ├─ components/   # shared UI (sheets, cards, check-in, AI panel, …)
-├─ lib/          # AI, Ask retrieval (rag.ts), parsing, backup, crypto, dates
-├─ db.ts         # Dexie database and schema versions
+├─ lib/          # database, files, AI, Ask retrieval (rag.ts), backup, crypto, dates
+├─ db.ts         # the tables
 └─ types.ts      # data types
-public/          # icons and PWA assets
+android/         # the Android project
+tests/           # npm test
+public/          # the app's icon
 docs/images/     # pictures used in this README
 ```
 
@@ -249,7 +242,5 @@ docs/images/     # pictures used in this README
 <div align="center">
 
 Made with ☕ for everyone who walks into a room and forgets why.
-
-**[ano-nga-ba-yun.vercel.app](https://ano-nga-ba-yun.vercel.app)**
 
 </div>

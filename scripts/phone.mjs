@@ -66,7 +66,7 @@ async function connect() {
 }
 
 // Only this computer (and the phone, through the cable) can reach it
-const server = await createServer({ mode: 'app', server: { host: '127.0.0.1', port: PORT, strictPort: true } })
+const server = await createServer({ server: { host: '127.0.0.1', port: PORT, strictPort: true } })
 await server.listen()
 
 const check = () => connect().catch((e) => console.error(e)).finally(() => setTimeout(check, 4000))

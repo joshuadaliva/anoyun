@@ -15,11 +15,6 @@ import { clearAiCache } from '../lib/ai'
 import { kickAi } from '../lib/aiWorker'
 import { ReadAloudSetting } from '../components/ReadAloudSetting'
 import { useCheckinPrefs } from '../components/CheckIn'
-import { isApp } from '../lib/platform'
-
-interface InstallPrompt extends Event { prompt: () => Promise<void> }
-let deferredInstall: InstallPrompt | null = null
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e as InstallPrompt })
 
 const LANGS = [['fil-PH', 'Filipino'], ['en-PH', 'English (Philippines)'], ['en-US', 'English (US)']]
 
@@ -38,7 +33,6 @@ export default function Settings() {
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [wipe, setWipe] = useState(false)
   const [wipeText, setWipeText] = useState('')
-  const standalone = matchMedia('(display-mode: standalone)').matches
 
   const loaded = useRef(false)
   useEffect(() => { if (savedKey !== undefined && !loaded.current) { loaded.current = true; setKey(savedKey) } }, [savedKey])
@@ -115,22 +109,11 @@ export default function Settings() {
 
       <BackupSetting />
 
-      {isApp ? (
-        <section className="card">
-          <h2 className="text-lg font-bold">App test</h2>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Check reminders and storage on this phone.</p>
-          <Link to="/app-test" className={softBtn}><FlaskConical className="h-4 w-4" /> Open test page</Link>
-        </section>
-      ) : <section className="card space-y-3">
-        <h2 className="font-bold">Install</h2>
-        {standalone ? <p className="muted">You're using the installed app.</p> : (
-          <>
-            <p className="muted">Install it so it opens like an app, works offline, and is protected from browser cleanup.</p>
-            <button onClick={async () => { if (deferredInstall) { await deferredInstall.prompt(); deferredInstall = null } else toast('Use your browser menu: "Install app" or "Add to Home Screen".') }} className="btn-primary w-full">Install app</button>
-            <p className="muted text-xs">iPhone: open in Safari, tap Share, then "Add to Home Screen".</p>
-          </>
-        )}
-      </section>}
+      <section className="card">
+        <h2 className="text-lg font-bold">App test</h2>
+        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Check reminders and storage on this phone.</p>
+        <Link to="/app-test" className={softBtn}><FlaskConical className="h-4 w-4" /> Open test page</Link>
+      </section>
 
       <section className="card pb-1">
         <h2 className="font-bold">Help and privacy</h2>

@@ -1,0 +1,155 @@
+{
+  "formatName": "dexie",
+  "formatVersion": 1,
+  "data": {
+    "databaseName": "ano-nga-ba-yun",
+    "databaseVersion": 5,
+    "tables": [
+      {
+        "name": "memories",
+        "schema": "id",
+        "rowCount": 1
+      },
+      {
+        "name": "people",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "placements",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "parking",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "debts",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "facts",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "tasks",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "events",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "checkins",
+        "schema": "id",
+        "rowCount": 1
+      },
+      {
+        "name": "checkTypes",
+        "schema": "id",
+        "rowCount": 0
+      },
+      {
+        "name": "settings",
+        "schema": "key",
+        "rowCount": 0
+      },
+      {
+        "name": "embeddings",
+        "schema": "id",
+        "rowCount": 0
+      }
+    ],
+    "data": [{
+      "tableName": "memories",
+      "inbound": true,
+      "rows": [
+        {
+          "id": "a",
+          "createdAt": 1,
+          "text": "x",
+          "photos": [],
+          "tags": [],
+          "peopleIds": [],
+          "ai": {
+            "title": "t",
+            "tasks": [
+              {
+                "text": "Pay rent",
+                "done": true
+              }
+            ],
+            "dates": [
+              {
+                "date": "2026-02-03",
+                "what": "Dentist"
+              }
+            ]
+          },
+          "$types": {
+            "photos": "arrayNonindexKeys",
+            "tags": "arrayNonindexKeys",
+            "peopleIds": "arrayNonindexKeys",
+            "ai.tasks": "arrayNonindexKeys",
+            "ai.dates": "arrayNonindexKeys"
+          }
+        }
+      ]
+    },{
+      "tableName": "people",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "placements",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "parking",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "debts",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "facts",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "tasks",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "events",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "checkins",
+      "inbound": true,
+      "rows": [
+        {
+          "id": "t:a:pay rent",
+          "answer": "yes"
+        }
+      ]
+    },{
+      "tableName": "checkTypes",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "settings",
+      "inbound": true,
+      "rows": []
+    },{
+      "tableName": "embeddings",
+      "inbound": true,
+      "rows": []
+    }]
+  }
+}

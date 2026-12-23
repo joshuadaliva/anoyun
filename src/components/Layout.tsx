@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigationType, useOutlet } from 'react-router'
 import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { History, House, Search, Settings, Users, WifiOff } from 'lucide-react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db } from '../db'
 import { useApp } from '../store'
 import { useOnline } from '../lib/useOnline'
@@ -61,7 +60,6 @@ export function Layout() {
   const onboarded = useLiveQuery(async () => (await db.settings.get('onboarded'))?.value === true, [], null)
   // Backups are made by themselves (lib/backup.ts), so this is only for when that didn't work
   const backupDue = useLiveQuery(async () => !!(await db.settings.get('backupFailed'))?.value)
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
   const hideNav = /^\/(capture|memory|ask|conversations)/.test(pathname)
   // Readable before the welcome slides are finished (the last slide links to them)
   const isInfo = /^\/(privacy|terms|help)\/?$/.test(pathname)
@@ -114,13 +112,6 @@ export function Layout() {
         <div style={{ bottom: hideNav ? 'calc(1.5rem + env(safe-area-inset-bottom))' : 'calc(5rem + env(safe-area-inset-bottom))' }}
           className="pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4">
           <AnimatePresence>
-            {needRefresh && (
-              <motion.div key="update" layout initial={{ opacity: 0, y: 20, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white">
-                A new version is ready.
-                <button onClick={() => updateServiceWorker(true)} className="rounded-lg bg-white px-2.5 py-1 font-bold text-orange-700">Update</button>
-              </motion.div>
-            )}
             {toasts.map((t) => (
               <motion.div key={t.id} layout initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.95 }} transition={spring}
                 className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-stone-900 px-4 py-3 text-sm font-medium text-white dark:bg-stone-700">

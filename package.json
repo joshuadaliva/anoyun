@@ -5,13 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:app": "tsc -b && vite build --mode app --outDir dist-app && cap sync android",
+    "build": "tsc -b && vite build && cap sync android",
     "phone": "node scripts/phone.mjs",
     "icons:android": "node scripts/android-icons.mjs",
-    "test:db": "node --test tests/localDb.test.ts tests/backup.test.ts",
-    "preview": "vite preview",
-    "icons": "pwa-assets-generator"
+    "test": "node --test tests/localDb.test.ts tests/backup.test.ts"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",
@@ -24,9 +21,6 @@
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@google/genai": "^3.11.1",
     "date-fns": "^4.4.0",
-    "dexie": "^4.4.7",
-    "dexie-export-import": "^4.4.2",
-    "dexie-react-hooks": "^4.4.0",
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
@@ -40,12 +34,10 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "fake-indexeddb": "^6.2.9",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite": "^8.4.4"
   }
 }

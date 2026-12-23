@@ -1,7 +1,7 @@
 # AnoYun mobile app: plan
 
 Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
-**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) is written and tested with made-up notes on the computer and on the phone. Still to do there: restore a real website backup, and restore after uninstalling. Then 2D.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A (notes in SQLite) is on the phone and notes survive closing the app. Phase 2B (photos and recordings as files) works on the phone, also with the real camera, microphone and AI. Phase 2C (backups) works, and the website notes are in AnoYun Dev with matching counts. Phase 2D (Dexie and the website parts removed) is done in code and checked in AnoYun Dev. Still to do: check the normal app's new APK, restore the notes there, and restore once after uninstalling. Next is the download page, then phase 3.
 
 ## Decisions
 
@@ -43,12 +43,13 @@ locked facts' encryption, and the backup file format (so the app can read the we
 | Calendar file | `src/lib/ics.ts` | Native share |
 | Save photo | `PhotoViewer.tsx` | Native share |
 
-### Removed in phase 2
-- Dexie: `dexie`, `dexie-react-hooks` and `dexie-export-import`, no longer used by the app since 2A. `dexie` stays until 2D for the comparison tests
+### Removed in phase 2 (done)
+- Dexie: `dexie`, `dexie-react-hooks` and `dexie-export-import`. Its answers are kept in `tests/dexie-answers.json`, and two files made by the website in `tests/files/`
 - `src/lib/dbGuard.ts`, which only handled two browser tabs sharing one database (done in 2A). `DbNotice.tsx` stays: it now
   says when the notes can't be opened
 - The service worker, the "Update available" banner, the Install section, and the separate website build
-- Website-only files: `pwa-assets.config.ts`, the `pwa-*` and `maskable` icons, and the app's use of `vercel.json`
+- Website-only files: `pwa-assets.config.ts`, the `pwa-*`, `maskable`, `apple-touch` and `favicon.ico` icons, and `vercel.json`. All still on `main`.
+  `.vercelignore` stays, so the signing key can never be uploaded by mistake
 - The "are we in the mobile app?" checks, since the answer is always yes
 
 ### Added
@@ -119,7 +120,7 @@ and photos and recordings can't be saved until 2B, so 2A is tested with typed no
 - Write the layer with the same commands as Dexie: read, search, save, multi-step saves, and self-refreshing screens
 - Point the 40 files that import Dexie to the new layer
 - In a browser on this computer there is no SQLite, so rows are kept in the browser's storage (`src/lib/browserDisk.ts`). For testing only
-- Tests that run the same commands on Dexie and SQLite and compare the results: `npm run test:db`
+- Tests that run the same commands on Dexie and SQLite and compare the results: `npm test`
 - A new table is made by itself when the app opens, and a new field needs no change to the database
 - Not encrypted as a whole, the same as today. Locked facts stay encrypted with the PIN
 
@@ -157,6 +158,8 @@ and debts, and a backup still restores after uninstalling and reinstalling.
 - Remove everything under "Removed in phase 2" above
 - Keep the comparison tests' expected answers, so SQLite can still be checked without Dexie
 - Update the README
+- `npm run build` now builds the app (there is no separate website build), and GitHub runs `npm test` before it builds the APKs
+- **Never run `vercel` from this branch:** it would put the app's screens where the website is
 
 **Done when:** no code, package or built file mentions Dexie (except the reader for old backups), the app builds, and
 everything from 2A to 2C still works. **Now it's safe for real notes.**

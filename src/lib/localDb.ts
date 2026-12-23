@@ -2,11 +2,11 @@
  * The app's database. Every row is kept in memory, so screens read instantly; every change is also written to the disk
  * (SQLite on the phone, sqliteDisk.ts) before the save counts as done.
  *
- * It has the same commands Dexie had, as far as this app uses them, and gives the same answers (tests/localDb.test.ts).
+ * Its commands and answers are the same as those of Dexie, the database this app used before (tests/localDb.test.ts).
  *
  * - Rows go in and come out as copies, so changing one you got never changes the database. Photos and recordings are
  *   not copied: they can't change.
- * - A transaction is written completely or not at all. Inside one, only wait for database commands (as with Dexie).
+ * - A transaction is written completely or not at all. Inside one, only wait for database commands.
  */
 
 import type { Media } from './media'
@@ -52,7 +52,7 @@ function copy<T>(v: T): T {
   return out as T
 }
 
-// ---------- The order IndexedDB uses: numbers, then text, then lists. Anything else is not in an index. ----------
+// ---------- The order: numbers, then text, then lists. Anything else is not in an index. ----------
 
 const rank = (k: unknown): number => (typeof k === 'number' && !Number.isNaN(k) ? 1 : typeof k === 'string' ? 2 : Array.isArray(k) && k.every((x) => rank(x)) ? 3 : 0)
 function compare(a: Key, b: Key): number {

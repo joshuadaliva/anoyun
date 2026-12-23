@@ -1,29 +1,23 @@
 /**
- * The new database layer must answer like Dexie. Each check runs the same commands on both: Dexie (on a stand-in for the
- * browser's database) and LocalDb (on a real SQLite), and compares. Run with: npm run test:db
+ * The app's database (lib/localDb.ts on a real SQLite). It took the place of Dexie, and has to answer like it: the first
+ * three tests compare with what Dexie answered (answers.ts). Run with: npm test
  */
-import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import Dexie from 'dexie'
 import { LocalDb, liveQuery, type Disk } from '../src/lib/localDb.ts'
 import { StoredFile, toBlob } from '../src/lib/media.ts'
 import { decodeRow, encodeRow, sqliteDisk } from '../src/lib/sqliteDisk.ts'
+import { sameAsDexie } from './answers.ts'
 import { folder, sqlOf } from './fakes.ts'
 import type { Sql } from '../src/lib/sqlite.ts'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const SCHEMA = {
-  notes: 'id, createdAt, date, *people, *tags, status, starred',
-  taps: 'id, typeId, at, date, [typeId+date]',
-  settings: 'key',
-}
-let n = 0
-function both() {
-  const dexie = new Dexie(`t${n++}`) as any
-  dexie.version(1).stores(SCHEMA)
+const TABLES = ['notes', 'taps', 'settings']
+let seed = 7
+function both(name = '') {
+  seed = 7
   const file = new DatabaseSync(':memory:')
   const sql = sqlOf(file), files = folder()
   const make = () => {
@@ -32,28 +26,21 @@ function both() {
     return db
   }
   const local = make()
-  /** Runs on both and compares the answers */
+  /** The answer has to be the one Dexie gave */
   const same = async (what: string, run: (db: any) => any) => {
-    const [a, b] = [await run(dexie), await run(local)]
-    assert.deepEqual(plain(b), plain(a), what)
-    return b
+    const answer = await run(local)
+    sameAsDexie(name, what, answer)
+    return answer
   }
-  /** Everything stored: Dexie, the memory, and what the app would find in SQLite after a restart */
+  /** Everything stored: in memory, and what the app would find in SQLite after a restart */
   const sameData = async (what: string) => {
     const again = make()
-    for (const t of Object.keys(SCHEMA)) {
-      const want = plain(await dexie[t].toArray())
-      assert.deepEqual(plain(await local[t].toArray()), want, `${what}: ${t} in memory`)
-      assert.deepEqual(plain(await again[t].toArray()), want, `${what}: ${t} on the disk`)
-    }
+    for (const t of TABLES) for (const db of [local, again]) sameAsDexie(name, `${what}: ${t}`, await db[t].toArray())
   }
-  return { dexie, local, sql, files, make, same, sameData }
+  return { local, sql, files, make, same, sameData }
 }
-/** A field that is undefined and one that isn't there are the same thing to the app */
 const none = () => { throw new Error('there is no file here') }
-const plain = (v: any): any => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)))
 
-let seed = 7
 const rnd = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max
 const pick = <T,>(l: T[]) => l[rnd(l.length)]
 const words = ['susi', 'Ate Niña', 'Ñ', 'zebra', 'Apple', 'apple', '🔑 key', '', 'a"b', "o'clock", 'line\nbreak', '\\', '{"$f32":"x"}', '￿']
@@ -67,11 +54,11 @@ const tap = (id: string) => ({ id, typeId: pick(['pill', 'lock']), at: 1000 + rn
 
 async function fill(b: ReturnType<typeof both>) {
   const notes = Array.from({ length: 60 }, (_, i) => note(`n${(i * 37) % 60}`)), taps = Array.from({ length: 60 }, (_, i) => tap(`t${(i * 23) % 60}`))
-  for (const db of [b.dexie, b.local]) { await db.notes.bulkPut(notes); await db.taps.bulkAdd(taps); await db.settings.put({ key: 'a', value: { x: [1, null, 'y'] } }) }
+  await b.local.notes.bulkPut(notes); await b.local.taps.bulkAdd(taps); await b.local.settings.put({ key: 'a', value: { x: [1, null, 'y'] } })
 }
 
-test('reading and searching', async () => {
-  const b = both()
+test('reading and searching', async (t) => {
+  const b = both(t.name)
   await fill(b)
   const { same } = b
   const on = (what: string, make: (db: any) => any) => Promise.all([
@@ -110,8 +97,8 @@ test('reading and searching', async () => {
   await same('count', (db) => db.notes.count())
 })
 
-test('saving, in 600 random steps, also after a restart', async () => {
-  const b = both()
+test('saving, in 600 random steps, also after a restart', async (t) => {
+  const b = both(t.name)
   await fill(b)
   const id = () => `n${rnd(80)}`
   const step: Array<() => (db: any) => any> = [
@@ -139,8 +126,8 @@ test('saving, in 600 random steps, also after a restart', async () => {
   await b.sameData('at the end')
 })
 
-test('multi-step saves: all or nothing', async () => {
-  const b = both()
+test('multi-step saves: all or nothing', async (t) => {
+  const b = both(t.name)
   await fill(b)
   const { same, sameData } = b
   const go = (db: any, stop: boolean) => db.transaction('rw', db.notes, db.taps, async () => {

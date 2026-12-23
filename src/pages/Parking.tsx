@@ -61,7 +61,6 @@ function SaveParking() {
       id: uid(), createdAt: Date.now(), location, note: note.trim() || undefined, photo: photos[0],
       timerEnd: mins > 0 ? Date.now() + mins * 60_000 : undefined, active: true,
     })
-    if (mins > 0 && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission()
     setBusy(false)
     toast('Parking saved.')
   }
@@ -104,12 +103,9 @@ function ActiveParking({ p }: { p: Parking }) {
     if (warnAt < 0) return
     const t = setTimeout(() => {
       toast('Parking time ends in 10 minutes.', undefined, 10000)
-      if ('Notification' in window && Notification.permission === 'granted') {
-        navigator.serviceWorker?.ready.then((r) => r.showNotification('Parking time ends in 10 minutes', { body: p.note ?? '', icon: '/pwa-192x192.png' }))
-      }
     }, warnAt)
     return () => clearTimeout(t)
-  }, [p.timerEnd, p.note])
+  }, [p.timerEnd])
 
   async function locate() {
     setLocating(true)

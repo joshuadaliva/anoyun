@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Backups: the app and the website can open each other's files, and a bad file or a full phone never costs you anything. */
-import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
-import Dexie from 'dexie'
 import { readBackup, writeBackup } from '../src/lib/backupFormat.ts'
 import { dropOld, hasNotes, printOf, restoreBackup, saveBackup, takeRows, type BackupFolder } from '../src/lib/backupPlan.ts'
 import { LocalDb } from '../src/lib/localDb.ts'
@@ -17,29 +16,10 @@ import { folder, sqlOf } from './fakes.ts'
 registerHooks({ resolve: (s, c, next) => { try { return next(s, c) } catch (e) { if (s.startsWith('.')) return next(`${s}.ts`, c); throw e } } })
 const { moveLegacyPlans } = await import('../src/lib/legacyPlans.ts')
 
-// What the website's library needs from a browser
-const g = globalThis as any
-g.self = globalThis
-g.FileReader = class {
-  result: any; onload: any; onloadend: any; private on: any = {}
-  addEventListener(n: string, f: any) { this.on[n] = f }
-  private give(p: Promise<any>) { p.then((r) => { this.result = r; const e = { target: this }; this.onload?.(e); this.onloadend?.(e); this.on.load?.(e) }) }
-  readAsArrayBuffer(b: Blob) { this.give(b.arrayBuffer()) }
-  readAsText(b: Blob) { this.give(b.text()) }
-  readAsBinaryString(b: Blob) { this.give(b.arrayBuffer().then((r) => Buffer.from(r).toString('latin1'))) }
-  abort() {}
-}
-// It reads an original photo this way: a byte above 127 becomes a letter from F780 to F7FF
-g.XMLHttpRequest = class {
-  status = 200; responseText = ''
-  overrideMimeType(t: string) { assert.match(t, /x-user-defined/) }
-  open() {}
-  send() { this.responseText = Array.from(ORIGINAL, (b) => String.fromCharCode(b < 128 ? b : 0xf700 + b)).join('') }
-}
-const { exportDB, importInto } = await import('dexie-export-import')
+/** Made by the website itself (its library, dexie-export-import 4.4), on 2026-12-23. The old one is from before tasks and events had their own tables. */
+const website = (name: string) => readFileSync(new URL(`./files/${name}.json`, import.meta.url), 'utf8')
 
 const TABLES = ['memories', 'people', 'placements', 'parking', 'debts', 'facts', 'tasks', 'events', 'checkins', 'checkTypes', 'settings', 'embeddings']
-let n = 0
 /** The app's database, new each time */
 function app() {
   const sql = sqlOf(new DatabaseSync(':memory:')), files = folder()
@@ -49,13 +29,6 @@ function app() {
     return db
   }
   return { db: make(), make, sql, files }
-}
-/** The website's database, new each time. (The library checks the name inside the file, so it's always this one.) */
-async function website() {
-  await Dexie.delete('ano-nga-ba-yun')
-  const db = new Dexie('ano-nga-ba-yun') as any
-  db.version(5).stores(Object.fromEntries(TABLES.map((t) => [t, t === 'settings' ? 'key' : 'id'])))
-  return db
 }
 /** Documents */
 function documents() {
@@ -74,10 +47,10 @@ const bytes = (size: number, seed = 1) => { const b = new Uint8Array(size); let 
 const same = async (m: any, b: Uint8Array, type: string) => { assert.equal(m.type, type); assert.deepEqual(new Uint8Array(await (await toBlob(m)).arrayBuffer()), b) }
 const HARD = 'He said "hi" \\ C:\\new\\" [ ] { } , \n é ñ 😀 \u2028 "tableName":"people" $types'
 
-const PHOTO = bytes(5000, 3), BIG = bytes(2_500_001, 7), ORIGINAL = bytes(70_000, 9)
-const rows = (blob: (b: Uint8Array, type: string) => any = (b, type) => new Blob([b as any], { type })) => ({
+const PHOTO = bytes(5000, 3), BIG = bytes(2_500_001, 7), VOICE = bytes(9_001, 11), ORIGINAL = bytes(7_000, 9)
+const rows = (voice = BIG, blob = (b: Uint8Array, type: string): any => new Blob([b as any], { type })) => ({
   memories: [
-    { id: 'a', createdAt: 1, updatedAt: 1, date: '2026-01-02', text: HARD, photos: [blob(PHOTO, 'image/jpeg'), blob(bytes(1, 5), 'image/png')], audio: blob(BIG, 'audio/webm;codecs=opus'), tags: ['x', HARD], peopleIds: ['p'], ai: { title: HARD, empty: [], none: null } },
+    { id: 'a', createdAt: 1, updatedAt: 1, date: '2026-01-02', text: HARD, photos: [blob(PHOTO, 'image/jpeg'), blob(bytes(1, 5), 'image/png')], audio: blob(voice, 'audio/webm;codecs=opus'), tags: ['x', HARD], peopleIds: ['p'], ai: { title: HARD, empty: [], none: null } },
     { id: 'b', createdAt: 2, updatedAt: 2, date: '2026-01-03', text: '', photos: [], tags: [], peopleIds: [] },
   ],
   people: [{ id: 'p', name: 'Ana', photo: blob(PHOTO, 'image/jpeg') }],
@@ -88,14 +61,9 @@ const rows = (blob: (b: Uint8Array, type: string) => any = (b, type) => new Blob
 async function fill(db: any, r: any = rows()) { for (const [t, list] of Object.entries(r)) await db[t].bulkPut(list) }
 
 test('a backup from the website opens in the app', async () => {
-  const site = await website()
-  const r = rows() as any
-  r.memories.push({ id: 'c', createdAt: 3, text: 'original', photos: [new File([ORIGINAL as any], 'IMG.jpg', { type: 'image/jpeg' })], tags: [], peopleIds: [], transcript: undefined, ai: { x: undefined, list: [1, undefined, 2] } })
-  await fill(site, r)
-  await site.settings.bulkPut([{ key: 'lastBackupAt', value: 5 }, { key: 'geminiApiKey', value: 'website key' }])
-  await site.embeddings.put({ id: 'm:a', vector: new Float32Array([1, 2]) })
-  for (const prettyJson of [false, true]) {
-    const file = await exportDB(site, { prettyJson, filter: (t: string, v: any) => t !== 'embeddings' && v?.key !== 'geminiApiKey' })
+  const r = rows(VOICE), text = website('website-backup')
+  for (const content of [text, JSON.stringify(JSON.parse(text), null, 2)]) {
+    const file = new Blob([content])
     const { db, make, files } = app()
     await db.memories.put({ id: 'before', text: 'old', photos: [], tags: [], peopleIds: [] })
     await db.settings.bulkPut([{ key: 'geminiApiKey', value: 'my key' }, { key: 'lastBackupAt', value: 99 }])
@@ -106,7 +74,7 @@ test('a backup from the website opens in the app', async () => {
     const a = await later.memories.get('a'), c = await later.memories.get('c')
     assert.equal(a.text, HARD)
     assert.deepEqual([a.ai, a.tags], [r.memories[0].ai, r.memories[0].tags])
-    await same(a.photos[0], PHOTO, 'image/jpeg'); await same(a.photos[1], bytes(1, 5), 'image/png'); await same(a.audio, BIG, 'audio/webm;codecs=opus')
+    await same(a.photos[0], PHOTO, 'image/jpeg'); await same(a.photos[1], bytes(1, 5), 'image/png'); await same(a.audio, VOICE, 'audio/webm;codecs=opus')
     await same(c.photos[0], ORIGINAL, 'image/jpeg')
     assert.ok(c.photos[0] instanceof StoredFile && !('transcript' in c))
     await same((await later.people.get('p')).photo, PHOTO, 'image/jpeg')
@@ -117,10 +85,9 @@ test('a backup from the website opens in the app', async () => {
     assert.equal(await later.embeddings.count(), 0)
     assert.equal(files.there.size, 5)
   }
-  site.close()
 })
 
-test('a backup from the app opens in the app and on the website', async () => {
+test('a backup from the app opens in the app, and looks like one from the website', async () => {
   const { db } = app(), docs = documents()
   await fill(db)
   await db.settings.bulkPut([{ key: 'geminiApiKey', value: 'SECRET-KEY' }, { key: 'lastBackupAt', value: 1 }])
@@ -141,13 +108,17 @@ test('a backup from the app opens in the app and on the website', async () => {
   const a = await later.memories.get('a')
   await same(a.photos[0], PHOTO, 'image/jpeg'); await same(a.audio, BIG, 'audio/webm;codecs=opus')
 
-  const site = await website()
-  await importInto(site, file)
-  const s = await site.memories.get('a')
-  assert.equal(s.text, HARD)
-  await same(s.photos[1], bytes(1, 5), 'image/png'); await same(s.audio, BIG, 'audio/webm;codecs=opus')
-  assert.equal(await site.people.count(), 1)
-  site.close()
+  // The website could open it too when this was written. The two have to stay the same kind of file.
+  const small = app(), one = rows(VOICE)
+  await fill(small.db, one)
+  const mine = JSON.parse(docs.there.get((await saveBackup(docs, await takeRows(small.db), 'manual', 'y')).name)!), theirs = JSON.parse(website('website-backup'))
+  assert.deepEqual([mine.formatName, mine.formatVersion, mine.data.databaseName, mine.data.databaseVersion], [theirs.formatName, theirs.formatVersion, theirs.data.databaseName, theirs.data.databaseVersion])
+  /** Without the note about ordinary lists, which reading ignores */
+  const clean = (row: any) => { const t = Object.fromEntries(Object.entries(row.$types ?? {}).filter(([, v]) => v !== 'arrayNonindexKeys')); return { ...row, $types: Object.keys(t).length ? t : undefined } }
+  for (const t of ['memories', 'people', 'facts', 'debts']) {
+    const [a, b] = [mine, theirs].map((f) => f.data.data.find((x: any) => x.tableName === t))
+    assert.deepEqual([a.inbound, a.rows.map(clean)], [b.inbound, b.rows.filter((x: any) => x.id !== 'c').map(clean)], t)
+  }
 })
 const printable = (v: any) => JSON.parse(JSON.stringify(v, (_, x) => (x instanceof StoredFile ? [x.type, x.size] : x)))
 
@@ -268,10 +239,7 @@ test('knows if something changed, and if there is anything to back up', async ()
 })
 
 test('a very old backup: tasks and events inside the notes move to their tables', async () => {
-  const site = await website()
-  await site.memories.put({ id: 'a', createdAt: 1, text: 'x', photos: [], tags: [], peopleIds: [], ai: { title: 't', tasks: [{ text: 'Pay rent', done: true }], dates: [{ date: '2026-02-03', what: 'Dentist' }] } })
-  await site.checkins.put({ id: 't:a:pay rent', answer: 'yes' })
-  const file = await exportDB(site)
+  const file = new Blob([website('website-backup-old')])
   const { db, make } = app()
   const got = await restoreBackup(db, file, () => moveLegacyPlans(db))
   assert.deepEqual([got.tasks, got.events], [1, 1])
@@ -279,5 +247,4 @@ test('a very old backup: tasks and events inside the notes move to their tables'
   assert.deepEqual([task.text, task.done, task.memoryId], ['Pay rent', true, 'a'])
   assert.deepEqual((await later.memories.get('a')).ai, { title: 't' })
   assert.equal((await later.checkins.toArray())[0].id, `task:${task.id}`)
-  site.close()
 })

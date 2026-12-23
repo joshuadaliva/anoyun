@@ -47,10 +47,12 @@ jobs:
 
       - run: npm ci
 
+      - run: npm test
+
       - name: Build the web part and copy it into the Android project
         env:
           VITE_BUILD: ${{ github.run_number }}
-        run: npm run build:app && node scripts/dev-config.mjs
+        run: npm run build && node scripts/dev-config.mjs
 
       - name: Build and sign the APKs (AnoYun, and AnoYun Dev for npm run phone)
         env:

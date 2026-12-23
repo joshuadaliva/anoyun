@@ -103,15 +103,14 @@ function Privacy() {
 
       <Part title="Other services">
         <Points>
-          <li><b>Live dictation</b> uses your browser’s speech service, which may send your voice to its maker, such as Google or Apple. “Record voice” does not.</li>
+          <li><b>Live dictation</b> uses your phone’s speech service, which may send your voice to its maker, such as Google. “Record voice” does not.</li>
           <li><b>Read aloud</b> uses your device’s voices. Some of them may need the internet.</li>
           <li><b>The Parking map</b> sends the saved spot to OpenStreetMap when the map shows. Google Maps gets it only when you tap its button or link.</li>
-          <li><b>Vercel</b> hosts the app. Like any website host, it sees your IP address and browser type when the app loads or updates, but not your notes.</li>
         </Points>
       </Part>
 
       <Part title="Permissions">
-        <p>AnoYun asks only when you use something that needs it: the microphone to record or dictate, the camera to take a photo, your location for Parking, and notifications for the parking timer. You can say no and still use the rest.</p>
+        <p>AnoYun asks only when you use something that needs it: the microphone to record or dictate, the camera to take a photo, and your location for Parking. You can say no and still use the rest.</p>
       </Part>
 
       <Part title="Backups">
@@ -219,9 +218,9 @@ function Help() {
         <p>Save them in <In to="/facts">Facts</In> and mark them as sensitive. They are encrypted with your PIN and never sent to the AI.</p>
         <p>There is no way to recover a forgotten PIN, so pick one you will remember.</p>
       </Topic>
-      <Topic title="Install or update the app">
-        <p><b>Android:</b> open Settings and tap Install app. <b>iPhone:</b> open the app in Safari, tap Share, then Add to Home Screen.</p>
-        <p>When “A new version is ready” shows, tap Update. If you expect an update and don’t see it, close the app fully and open it again.</p>
+      <Topic title="Update the app">
+        <p>Install the new version’s APK file over the app you have. Your notes stay. Don’t uninstall the old one first: that deletes them.</p>
+        <p>Make a backup in <In to="/settings">Settings</In> before a big update, just in case.</p>
       </Topic>
       <Topic title="The AI is not working">
         <Points>
