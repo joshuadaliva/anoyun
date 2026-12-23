@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType, useOutlet } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { History, House, Search, Settings, Users, WifiOff } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
@@ -8,7 +8,7 @@ import { db } from '../db'
 import { useApp } from '../store'
 import { useOnline } from '../lib/useOnline'
 import { BACKUP_EVERY } from '../lib/constants'
-import { isApp } from '../lib/platform'
+import { BACKUP_READY } from '../lib/backup'
 import { openAt, placeOf, savePlace, willOpenAt } from '../lib/scroll'
 import Welcome from '../pages/Welcome'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -64,7 +64,7 @@ export function Layout() {
   const backupDue = useLiveQuery(async () => {
     const count = await db.memories.count()
     const last = (await db.settings.get('lastBackupAt'))?.value as number | undefined
-    return !isApp && count >= 3 && (!last || Date.now() - last > BACKUP_EVERY)
+    return BACKUP_READY && count >= 3 && (!last || Date.now() - last > BACKUP_EVERY)
   })
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
   const hideNav = /^\/(capture|memory|ask|conversations)/.test(pathname)

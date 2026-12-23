@@ -32,6 +32,8 @@ desktop.ini
 
 # The mobile app's web files (npm run build:app makes them again)
 dist-app/
+# Made by scripts/dev-config.mjs
+android/app/src/debug/assets/capacitor.config.json
 
 # The Android app's signing key and passwords: NEVER upload these (this repository is public)
 signing/

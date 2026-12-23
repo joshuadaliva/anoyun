@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:app": "tsc -b && vite build --mode app --outDir dist-app && cap sync android",
+    "phone": "node scripts/phone.mjs",
     "icons:android": "node scripts/android-icons.mjs",
+    "test:db": "node --test tests/localDb.test.ts",
     "preview": "vite preview",
     "icons": "pwa-assets-generator"
   },
@@ -40,6 +42,7 @@
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

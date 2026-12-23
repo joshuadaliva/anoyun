@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, animate, motion, useDragControls, useMotionValue } from 'motion/react'
 import { AlertCircle, ArrowRight, ArrowUp, AudioLines, Camera, Check, ChevronLeft, ChevronRight, ImagePlus, Keyboard, Mic, MessageCircleQuestion, MessagesSquare, RotateCw, SlidersHorizontal, Sparkles, Square, Undo2, X } from 'lucide-react'
 import { db } from '../db'

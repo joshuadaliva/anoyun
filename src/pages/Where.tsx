@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import Fuse from 'fuse.js'
 import { db } from '../db'
 import type { Item } from '../types'

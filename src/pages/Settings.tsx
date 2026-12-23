@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { db, setSetting } from '../db'
-import { exportBackup, importBackup, requestPersistence, storageInfo } from '../lib/backup'
+import { BACKUP_READY, exportBackup, importBackup, NO_BACKUP_YET } from '../lib/backup'
 import { testGeminiKey } from '../lib/gemini'
 import { ago } from '../lib/format'
 import { Icon } from '../components/Icon'
@@ -27,9 +27,6 @@ const LANGS = [['fil-PH', 'Filipino'], ['en-PH', 'English (Philippines)'], ['en-
 /** Full-width soft gray button used inside settings cards */
 const softBtn = 'mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-100 py-3.5 text-[15px] font-semibold transition hover:bg-stone-200 active:scale-[.98] dark:bg-stone-800 dark:hover:bg-stone-700'
 
-/** Saving a file needs the phone's own way of doing it (phase 2 of docs/mobile-app-plan.md) */
-const NO_BACKUP_YET = 'Backups don’t work in the app yet. Don’t keep real notes here for now.'
-
 export default function Settings() {
   const savedKey = useLiveQuery(() => db.settings.get('geminiApiKey'))?.value as string | undefined
   const lang = (useLiveQuery(() => db.settings.get('dictationLang'))?.value as string | undefined) ?? 'fil-PH'
@@ -41,7 +38,6 @@ export default function Settings() {
   const [show, setShow] = useState(false)
   const [testing, setTesting] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
-  const [storage, setStorage] = useState<{ persisted: boolean; usage: number; quota: number } | null>(null)
   const [pendingImport, setPendingImport] = useState<File | null>(null)
   const [wipe, setWipe] = useState(false)
   const [wipeText, setWipeText] = useState('')
@@ -59,7 +55,6 @@ export default function Settings() {
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
-  useEffect(() => { storageInfo().then(setStorage) }, [lastBackup])
 
   async function saveKey(value: string) {
     await setSetting('geminiApiKey', value.trim())
@@ -91,14 +86,6 @@ export default function Settings() {
     localStorage.clear()
     location.href = '/'
   }
-  async function persist() {
-    const ok = await requestPersistence()
-    toast(ok ? 'Storage is now protected.' : 'The browser declined. Installing the app usually helps.')
-    setStorage(await storageInfo())
-  }
-
-  const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`
-
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" />
@@ -146,18 +133,10 @@ export default function Settings() {
         <p className="muted">Everything lives only on this device. Export a backup regularly and keep it somewhere safe (Google Drive, email to yourself…). Your API key is never included.</p>
         <p className="text-sm">Last backup: <b>{lastBackup ? ago(lastBackup) : 'never'}</b></p>
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={async () => { if (isApp) return toast(NO_BACKUP_YET); await exportBackup(); toast('Backup downloaded.') }} className="btn-primary"><Icon name="download" className="h-4 w-4" /> Export</button>
-          <button onClick={() => fileRef.current?.click()} className="btn-ghost"><Icon name="upload" className="h-4 w-4" /> Import</button>
+          <button onClick={async () => { if (!BACKUP_READY) return toast(NO_BACKUP_YET); await exportBackup(); toast('Backup downloaded.') }} className="btn-primary"><Icon name="download" className="h-4 w-4" /> Export</button>
+          <button onClick={() => (BACKUP_READY ? fileRef.current?.click() : toast(NO_BACKUP_YET))} className="btn-ghost"><Icon name="upload" className="h-4 w-4" /> Import</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { setPendingImport(e.target.files?.[0] ?? null); e.target.value = '' }} />
-        {storage && (
-          <div className="rounded-xl bg-stone-50 p-3 text-sm dark:bg-stone-800/50">
-            <p>Using <b>{mb(storage.usage)}</b>{storage.quota ? ` of ${mb(storage.quota)}` : ''}</p>
-            <p>Protected from auto-delete: <b>{storage.persisted ? 'Yes' : 'No'}</b>
-              {!storage.persisted && <button onClick={persist} className="ml-2 font-semibold text-orange-600 underline dark:text-orange-400">Request</button>}
-            </p>
-          </div>
-        )}
       </section>
 
       {isApp ? (

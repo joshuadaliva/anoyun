@@ -2,15 +2,14 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObj
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigationType } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { format, isThisYear, isToday, isYesterday, parseISO, differenceInCalendarDays, subDays } from 'date-fns'
 import { ArrowUp, CalendarDays, Car, ChevronRight, ListTodo, NotebookPen, HandCoins, HardDriveDownload, PackageSearch, Star } from 'lucide-react'
 import { db } from '../db'
 import type { CheckLog, CheckType, Debt, Memory, Parking } from '../types'
 import { BACKUP_EVERY, QUICK_ACTIONS } from '../lib/constants'
 import { ago, dayKey, peso, time } from '../lib/format'
-import { exportBackup } from '../lib/backup'
-import { isApp } from '../lib/platform'
+import { BACKUP_READY, exportBackup } from '../lib/backup'
 import { MemoryCard } from '../components/MemoryCard'
 import { LongList, Slot } from '../components/LongList'
 import { ScrollReveal } from '../components/ui'
@@ -323,7 +322,7 @@ function Shortcuts({ tasks, events }: { tasks?: Awaited<ReturnType<typeof allTas
 
 function BackupNudge() {
   const b = useLiveQuery(async () => ({ count: await db.memories.count(), last: (await db.settings.get('lastBackupAt'))?.value as number | undefined }))
-  if (isApp || !b || b.count < 3 || (b.last && Date.now() - b.last < BACKUP_EVERY)) return null
+  if (!BACKUP_READY || !b || b.count < 3 || (b.last && Date.now() - b.last < BACKUP_EVERY)) return null
   return (
     <div className="mt-4 flex items-center gap-3 rounded-2xl bg-stone-900 p-3 pl-4 text-white dark:bg-stone-800">
       <HardDriveDownload className="h-5 w-5 shrink-0 text-orange-400" />

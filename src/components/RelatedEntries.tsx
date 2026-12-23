@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { format } from 'date-fns'
 import { AudioLines, Camera, ChevronRight, NotebookPen } from 'lucide-react'
 import type { Memory } from '../types'

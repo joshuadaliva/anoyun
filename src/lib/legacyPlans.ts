@@ -3,30 +3,24 @@
  * Now they have their own tables. This copies them over with their checkmarks and "Tomorrow" moves,
  * renames their check-in answers to the new ids, and removes the old copies from the notes.
  *
- * Runs in the v5 upgrade, and again after restoring an old backup file. Safe to run twice:
+ * Runs after restoring an old backup file (phase 2C of docs/mobile-app-plan.md). Safe to run twice:
  * a note whose tasks were already moved has nothing left to move.
- * (Takes the tables as arguments: inside a Dexie upgrade the `db` tables can't be used.)
  */
-import type { EntityTable, Table } from 'dexie'
 import type { CalEvent, CheckinRecord, Memory, Task } from '../types'
 import { uid } from './format'
+import type { Table } from './localDb'
 
 const norm = (s: string) => s.trim().toLowerCase()
 /** The ids the check-in used before v5 */
 const oldTaskKey = (memoryId: string, text: string) => `t:${memoryId}:${norm(text)}`
 const oldEventKey = (date: string, what: string) => `e:${date.slice(0, 10)}|${norm(what)}`
 
-/** A table from `db` (EntityTable) or from an upgrade transaction (Table) */
-type T<R extends { id: string }> = Table<R, string> | EntityTable<R, 'id'>
-
-export async function moveLegacyPlans(tables: {
-  memories: T<Memory>
-  tasks: T<Task>
-  events: T<CalEvent>
-  checkins: T<CheckinRecord>
+export async function moveLegacyPlans(t: {
+  memories: Table<Memory, 'id'>
+  tasks: Table<Task, 'id'>
+  events: Table<CalEvent, 'id'>
+  checkins: Table<CheckinRecord, 'id'>
 }) {
-  // Both kinds work the same at runtime; only their TypeScript types differ
-  const t = tables as { memories: Table<Memory, string>; tasks: Table<Task, string>; events: Table<CalEvent, string>; checkins: Table<CheckinRecord, string> }
   const mems = (await t.memories.toArray()).filter((m) => m.ai && (m.ai.tasks || m.ai.dates))
   if (!mems.length) return
   const now = Date.now()

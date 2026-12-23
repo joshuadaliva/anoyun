@@ -53,7 +53,7 @@ const FINAL: CheckinOutcome[] = ['went', 'missed', 'cancelled']
 
 /** Everything the check-in needs, worked out for "now" */
 export async function computeCheckin(now = Date.now()) {
-  // All reads start together, straight from Dexie: an await on anything else first would stop
+  // All reads start together, straight from the database: an await on anything else first would stop
   // useLiveQuery from noticing later changes (the cards would not update after an answer)
   const [prefRow, savedTasks, savedEvents, recs] = await Promise.all([
     db.settings.get('checkin'),

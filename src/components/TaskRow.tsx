@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
 import { addDays, format, isThisYear, parseISO } from 'date-fns'
 import { BellPlus, CalendarDays, Check, Clock, Eye, StickyNote, Trash2, User } from 'lucide-react'

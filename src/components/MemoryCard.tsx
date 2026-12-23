@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AudioLines, CalendarDays, Car, ChevronRight, CircleCheckBig, HandCoins, Images, ListTodo, MapPin, PackageSearch, Sparkles, Star } from 'lucide-react'
 import { photoSuggestionCount } from '../lib/photoSuggest'
 import { plansOf } from '../lib/planStore'

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
 import { addDays, addWeeks, differenceInCalendarWeeks, format, isSameMonth, isToday, parseISO, startOfWeek } from 'date-fns'
 import { AudioLines, CalendarDays, Car, ChevronLeft, ChevronRight, CircleCheck, HandCoins, NotebookPen, PackageSearch, type LucideIcon } from 'lucide-react'

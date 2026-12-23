@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { Sparkles } from 'lucide-react'
 import { db } from '../db'
 import type { Memory } from '../types'

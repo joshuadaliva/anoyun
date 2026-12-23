@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { db } from '../db'
 import type { Fact } from '../types'
 import { FACT_CATEGORIES, SENSITIVE_HINT } from '../lib/constants'

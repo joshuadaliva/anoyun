@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from './useLiveQuery'
 import { db } from '../db'
 import { AiError, DEFAULT_PREFS, type AiPrefs, type ChatTurn } from './ai'
 import { ask, keywordMatches, type Doc } from './rag'

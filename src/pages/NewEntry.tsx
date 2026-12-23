@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBlocker, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   AudioLines, CalendarDays, Camera, Check, Clock, ImagePlus, ListTodo, MapPin, NotebookPen, Sparkles, Square, Star, Trash2, User,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { format, isThisYear, parseISO } from 'date-fns'
 import { db } from '../db'
 import type { Extraction, Memory, RemovedPlan } from '../types'

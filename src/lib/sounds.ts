@@ -1,4 +1,4 @@
-import { liveQuery } from 'dexie'
+import { liveQuery } from './localDb'
 import { db, setSetting } from '../db'
 import { render, soundFor, SOUND_NAMES, type Sound } from './soundKit'
 

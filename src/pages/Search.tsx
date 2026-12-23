@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import Fuse from 'fuse.js'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, ChevronRight, CircleDollarSign, Clock, FileText, KeyRound, LayoutGrid, Mic, Package, Search as SearchIcon, Sparkles, Square, Users, X, type LucideIcon } from 'lucide-react'

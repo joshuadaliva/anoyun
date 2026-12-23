@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { db, setSetting } from '../db'
 import { clearAiCache, DEFAULT_PREFS, listModels, type AiPrefs } from '../lib/ai'
 import { kickAi } from '../lib/aiWorker'

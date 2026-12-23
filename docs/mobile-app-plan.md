@@ -1,7 +1,7 @@
 # AnoYun mobile app: plan
 
 Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
-**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. Phase 2A has started: SQLite is added, and its test (Settings > App test) still has to pass on the phone.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. SQLite passed its phone test. Phase 2A is written and tested on the computer: every screen now uses SQLite. It still has to be checked on the phone.
 
 ## Decisions
 
@@ -44,8 +44,9 @@ locked facts' encryption, and the backup file format (so the app can read the we
 | Save photo | `PhotoViewer.tsx` | Native share |
 
 ### Removed in phase 2
-- Dexie: `dexie`, `dexie-react-hooks` and `dexie-export-import`, now imported in 40 files
-- `src/lib/dbGuard.ts` and `DbNotice.tsx`, which only handle two browser tabs sharing one database
+- Dexie: `dexie`, `dexie-react-hooks` and `dexie-export-import`, no longer used by the app since 2A. `dexie` stays until 2D for the comparison tests
+- `src/lib/dbGuard.ts`, which only handled two browser tabs sharing one database (done in 2A). `DbNotice.tsx` stays: it now
+  says when the notes can't be opened
 - The service worker, the "Update available" banner, the Install section, and the separate website build
 - Website-only files: `pwa-assets.config.ts`, the `pwa-*` and `maskable` icons, and the app's use of `vercel.json`
 - The "are we in the mobile app?" checks, since the answer is always yes
@@ -72,10 +73,17 @@ which Android doesn't clear to free up space.
 | Risk | What we do about it |
 |---|---|
 | The new layer answers differently from Dexie | Run the same commands on both and compare the results, before any screen uses it. Dexie stays as a testing tool until 2D |
-| Slower: every answer crosses from Android to the WebView, and many screens read whole tables | Measure with thousands of notes on the phone. If it's slow, keep the text rows in memory |
+| Slower: every answer crosses from Android to the WebView, and many screens read whole tables | Rows are read from SQLite once and kept in memory. Every save still goes to SQLite. On the phone, 5,000 notes were read in 276 ms and saved in 1.2 s |
 | Two saves at once mix together | One queue for all saves. A multi-step save is written completely or not at all |
 | A note and its photo file get out of step | Write the file first, then the note. Clean up unused files when the app opens, so Undo still works |
 | The plugin stops being updated | Only one file talks to it, so it can be replaced |
+
+## Testing on the phone without a push
+
+`npm run phone` shows the app in **AnoYun Dev**, a separate app with its own notes, over a USB cable. Changes to the
+screens appear by themselves. GitHub builds its APK next to the normal one. Changes to the Android part (plugins,
+`android/`, `capacitor.config.ts`) still need a push and an install, and so does the final check of each part, because
+the normal app is built differently (shrunk).
 
 ## Phases
 
@@ -106,12 +114,13 @@ and photos and recordings can't be saved until 2B, so 2A is tested with typed no
 
 #### 2A: Notes in SQLite
 - Add the plugin, and first check that it builds on GitHub and saves on the phone
-- Create the 16 tables. Each row keeps its full data, plus separate columns for the fields we search by
+- Create the 16 tables. Each row is its key and its full data as text (`src/lib/sqliteDisk.ts`)
+- Read each table once, the first time it's needed, and keep it in memory. Searching happens there, so no search columns are needed
 - Write the layer with the same commands as Dexie: read, search, save, multi-step saves, and self-refreshing screens
 - Point the 40 files that import Dexie to the new layer
-- A browser version of SQLite, for testing on this computer only
-- Tests that run the same commands on Dexie and SQLite and compare the results
-- Database version numbers from the start, so later updates can change tables without losing notes
+- In a browser on this computer there is no SQLite, so rows are kept in the browser's storage (`src/lib/browserDisk.ts`). For testing only
+- Tests that run the same commands on Dexie and SQLite and compare the results: `npm run test:db`
+- A new table is made by itself when the app opens, and a new field needs no change to the database
 - Not encrypted as a whole, the same as today. Locked facts stay encrypted with the PIN
 
 **Done when:** the comparison tests pass, every screen works in the app, notes survive a restart and an app update, lists

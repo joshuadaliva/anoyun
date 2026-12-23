@@ -36,6 +36,15 @@ android {
         }
     }
     buildTypes {
+        // AnoYun Dev: a separate app that loads its screens from the computer over USB (npm run phone).
+        // Same key as the real app, so a newer one installs over the one before
+        debug {
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            if (keystorePath) {
+                signingConfig = signingConfigs.release
+            }
+        }
         release {
             if (keystorePath) {
                 signingConfig = signingConfigs.release

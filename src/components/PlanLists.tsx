@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
 import { format, isThisYear, isToday, parseISO } from 'date-fns'
 import { Ban, BellPlus, CalendarClock, ChevronDown, ChevronRight, Mic, RotateCcw, StickyNote, Trash2, UserCheck, UserX, type LucideIcon } from 'lucide-react'

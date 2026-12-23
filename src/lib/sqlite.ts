@@ -24,6 +24,13 @@ export function openSql(database: string): Promise<Sql> {
   return sql
 }
 
+/** Deletes the database's file */
+export async function removeSql(database: string) {
+  await openSql(database)
+  await CapacitorSQLite.deleteDatabase({ database, readonly: false })
+  open.delete(database)
+}
+
 async function connect(database: string): Promise<Sql> {
   // After the page reloads, Android still holds the old connection and refuses a second one
   await CapacitorSQLite.closeConnection({ database, readonly: false }).catch(() => {})

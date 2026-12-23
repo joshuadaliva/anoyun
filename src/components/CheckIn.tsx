@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, useLocation } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type MotionValue } from 'motion/react'
 import { format, parseISO } from 'date-fns'
 import { ArrowLeft, CalendarCheck, CalendarClock, CalendarDays, CalendarX2, Check, ChevronRight, Clock, ListChecks, MoreHorizontal, RotateCw, Undo2, X } from 'lucide-react'

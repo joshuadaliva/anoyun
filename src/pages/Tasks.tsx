@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { useState } from 'react'
 import { Fab, PageHeader } from '../components/ui'
 import { QuickAddSheet } from '../components/QuickAddSheet'

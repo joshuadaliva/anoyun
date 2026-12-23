@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { db } from '../db'
 import { ago, uid } from '../lib/format'
 import { birthdaySoon } from '../lib/birthday'

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { PageHeader } from '../components/ui'
-import { storageInfo } from '../lib/backup'
 import { clearTestNotes, countTestNotes, runSqliteTest, TEST_NOTES, type SqliteResult } from '../lib/sqliteTest'
 import { toast } from '../store'
 
@@ -23,14 +22,12 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 )
 
 export default function AppTest() {
-  const [kept, setKept] = useState<boolean | null>(null)
   const [allowed, setAllowed] = useState('…')
   const [exact, setExact] = useState('…')
   const [last, setLast] = useState('None')
   const [busy, setBusy] = useState(false)
 
   async function refresh() {
-    setKept((await storageInfo()).persisted)
     try {
       setAllowed((await LocalNotifications.checkPermissions()).display === 'granted' ? 'Yes' : 'Not yet')
       const { notifications } = await LocalNotifications.getPending()
@@ -94,11 +91,6 @@ export default function AppTest() {
       </section>
 
       <SqliteCard />
-
-      <section className="card space-y-3">
-        <h2 className="font-bold">Your notes</h2>
-        <Row label="Protected from auto-delete" value={kept === null ? '…' : kept ? 'Yes' : 'No'} />
-      </section>
 
       <section className="card space-y-3">
         <h2 className="font-bold">This version</h2>

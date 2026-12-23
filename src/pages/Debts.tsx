@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { format, parseISO, isBefore } from 'date-fns'
 import { db } from '../db'
 import type { Debt, DebtDirection } from '../types'

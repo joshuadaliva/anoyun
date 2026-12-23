@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { db } from '../db'
 import { dictationSupported, startDictation } from '../lib/speech'
 import { useOnline } from '../lib/useOnline'

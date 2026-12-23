@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
 import { addDays, format, isToday, isTomorrow, parseISO } from 'date-fns'
 import { CalendarCheck, ChevronDown, Hash, PencilLine, Star, Users, X } from 'lucide-react'

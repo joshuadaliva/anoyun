@@ -1,5 +1,5 @@
 /**
- * Gemini client. The key lives only on this device (IndexedDB) and requests go
+ * Gemini client. The key lives only on this device (in its database) and requests go
  * straight from the browser to Google. Models are auto-detected from what the key can use.
  */
 import type { GoogleGenAI, Part } from '@google/genai'

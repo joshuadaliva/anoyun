@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import Fuse from 'fuse.js'
 import { format, isThisYear } from 'date-fns'
 import { db } from '../db'

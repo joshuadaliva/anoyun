@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { Volume2 } from 'lucide-react'
 import { db } from '../db'
 import { hasFilipinoVoice, setSpeakLang, speak, speechSupported, type SpeakLang } from '../lib/speak'

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A different name and icon color, so it can't be mistaken for the real app -->
+    <string name="app_name">AnoYun Dev</string>
+    <string name="title_activity_main">AnoYun Dev</string>
+    <string name="package_name">com.anoyun.app.dev</string>
+    <string name="custom_url_scheme">com.anoyun.app.dev</string>
+    <color name="ic_launcher_background">#1C1917</color>
+</resources>

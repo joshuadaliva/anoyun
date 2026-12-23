@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import {
   AudioLines, Box, CalendarDays, Clock, FileText, Image as ImageIcon, KeyRound, ListTodo, MapPin, MessageCircle, Mic, Search, SquareCheck, Star,
 } from 'lucide-react'

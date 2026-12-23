@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { db } from '../db'
 import type { CheckType } from '../types'
 import { ago, dayKey, prettyDay, time, uid } from '../lib/format'

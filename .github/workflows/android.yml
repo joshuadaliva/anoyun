@@ -50,9 +50,9 @@ jobs:
       - name: Build the web part and copy it into the Android project
         env:
           VITE_BUILD: ${{ github.run_number }}
-        run: npm run build:app
+        run: npm run build:app && node scripts/dev-config.mjs
 
-      - name: Build and sign the APK
+      - name: Build and sign the APKs (AnoYun, and AnoYun Dev for npm run phone)
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -61,18 +61,27 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease assembleDebug --no-daemon
           rm -f "$ANDROID_KEYSTORE_PATH"
           cp app/build/outputs/apk/release/app-release.apk "../AnoYun-$BUILD_NUMBER.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "../AnoYun-Dev-$BUILD_NUMBER.apk"
 
-      - name: Check the signature
+      - name: Check the signatures
         run: |
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$TOOLS/apksigner" verify --print-certs "AnoYun-$BUILD_NUMBER.apk"
+          "$TOOLS/apksigner" verify --print-certs "AnoYun-Dev-$BUILD_NUMBER.apk"
 
       - uses: actions/upload-artifact@v7
         with:
-          path: AnoYun-*.apk
+          path: AnoYun-${{ github.run_number }}.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: AnoYun-Dev-${{ github.run_number }}.apk
           archive: false
           if-no-files-found: error
           retention-days: 30

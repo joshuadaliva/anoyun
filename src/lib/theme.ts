@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Light / dark / follow-the-phone. Stored in localStorage (not IndexedDB) so index.html
+ * Light / dark / follow-the-phone. Stored in localStorage (not the database) so index.html
  * can apply it before the first paint, with no white flash in dark mode.
  */
 export type Theme = 'system' | 'light' | 'dark'

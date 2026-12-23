@@ -7,7 +7,7 @@
  */
 import { knownItems, saveFound } from './planStore'
 import { alreadyRead, namesPerson, sameBlobs, samePerson, sameWords, taggedByAi, wordsKey } from './noteEdit'
-import { liveQuery } from 'dexie'
+import { liveQuery } from './localDb'
 import { db } from '../db'
 import type { Extraction, Memory } from '../types'
 import { AiError, getKey, getPrefs } from './ai'

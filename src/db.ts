@@ -1,81 +1,55 @@
+import { Capacitor } from '@capacitor/core'
+import { browserDisk } from './lib/browserDisk'
 import { uid } from './lib/format'
-import { moveLegacyPlans } from './lib/legacyPlans'
-import Dexie, { type EntityTable } from 'dexie'
+import { LocalDb } from './lib/localDb'
+import { openSql, removeSql } from './lib/sqlite'
+import { sqliteDisk } from './lib/sqliteDisk'
+import { toast } from './store'
 import type {
   CalEvent, CheckinRecord, CheckLog, CheckType, Conversation, Debt, EmbeddingRow, Fact, Item, Memory, Parking, Payment, Person, Placement, Setting, Task,
 } from './types'
 
-export const db = new Dexie('ano-nga-ba-yun') as Dexie & {
-  memories: EntityTable<Memory, 'id'>
-  people: EntityTable<Person, 'id'>
-  items: EntityTable<Item, 'id'>
-  placements: EntityTable<Placement, 'id'>
-  checkTypes: EntityTable<CheckType, 'id'>
-  checkLogs: EntityTable<CheckLog, 'id'>
-  parking: EntityTable<Parking, 'id'>
-  debts: EntityTable<Debt, 'id'>
-  payments: EntityTable<Payment, 'id'>
-  facts: EntityTable<Fact, 'id'>
-  settings: EntityTable<Setting, 'key'>
-  embeddings: EntityTable<EmbeddingRow, 'id'>
-  conversations: EntityTable<Conversation, 'id'>
-  checkins: EntityTable<CheckinRecord, 'id'>
-  tasks: EntityTable<Task, 'id'>
-  events: EntityTable<CalEvent, 'id'>
-}
+const NAME = 'anoyun'
+const disk = Capacitor.isNativePlatform() ? sqliteDisk(() => openSql(NAME), () => removeSql(NAME)) : browserDisk(NAME)
 
-db.version(1).stores({
-  memories: 'id, createdAt, date, *peopleIds, *tags, important',
-  people: 'id, name',
-  items: 'id, name, lastPlacedAt',
-  placements: 'id, itemId, createdAt',
-  checkTypes: 'id, order',
-  checkLogs: 'id, typeId, at, date, [typeId+date]',
-  parking: 'id, createdAt, active',
-  debts: 'id, personId, settled, date, dueDate',
-  payments: 'id, debtId, at',
-  facts: 'id, category',
-  settings: 'key',
-})
-
-// Phase 2: AI processing queues + semantic search index
-db.version(2).stores({
-  memories: 'id, createdAt, date, *peopleIds, *tags, important, transcription, aiStatus, photoStatus',
-  embeddings: 'id, model',
-})
-
-// Saved "Ask your memory" conversations (kept on this device; never indexed as memories)
-db.version(3).stores({
-  conversations: 'id, updatedAt',
-})
-
-// Daily check-in answers (lib/checkin.ts)
-db.version(4).stores({
-  checkins: 'id, day, answeredAt',
-})
-
-// Tasks and events get their own tables (they used to live inside each note's AI results)
-db.version(5).stores({
-  tasks: 'id, memoryId',
-  events: 'id, memoryId',
-}).upgrade((tx) => moveLegacyPlans({
-  memories: tx.table('memories'), tasks: tx.table('tasks'), events: tx.table('events'), checkins: tx.table('checkins'),
-}))
-
-db.on('populate', (tx) => {
+const base: LocalDb = new LocalDb(disk, async () => {
+  // A new database starts with these "Did I already do it?" buttons
   const now = Date.now()
-  const defaults: Array<[string, string, number | undefined]> = [
-    ['pill', 'Medicine', undefined],
-    ['lock', 'Door locked', undefined],
-    ['flame', 'Stove off', undefined],
-    ['dog', 'Fed the dog', undefined],
-  ]
-  tx.table('checkTypes').bulkAdd(
-    defaults.map(([emoji, label, dailyTarget], i) => ({
-      id: uid(), emoji, label, dailyTarget, order: i, createdAt: now + i,
-    })),
-  )
+  const defaults = [['pill', 'Medicine'], ['lock', 'Door locked'], ['flame', 'Stove off'], ['dog', 'Fed the dog']]
+  await db.checkTypes.bulkAdd(defaults.map(([emoji, label], i) => ({ id: uid(), emoji, label, order: i, createdAt: now + i })))
 })
+
+/**
+ * Everything the app remembers. The rows live in memory and in SQLite (lib/localDb.ts).
+ * A new table is made by itself the next time the app opens.
+ */
+export const db = Object.assign(base, {
+  memories: base.table<Memory, 'id'>('memories', 'id'),
+  people: base.table<Person, 'id'>('people', 'id'),
+  items: base.table<Item, 'id'>('items', 'id'),
+  placements: base.table<Placement, 'id'>('placements', 'id'),
+  checkTypes: base.table<CheckType, 'id'>('checkTypes', 'id'),
+  checkLogs: base.table<CheckLog, 'id'>('checkLogs', 'id'),
+  parking: base.table<Parking, 'id'>('parking', 'id'),
+  debts: base.table<Debt, 'id'>('debts', 'id'),
+  payments: base.table<Payment, 'id'>('payments', 'id'),
+  facts: base.table<Fact, 'id'>('facts', 'id'),
+  settings: base.table<Setting, 'key'>('settings', 'key'),
+  /** The search index, rebuilt by itself */
+  embeddings: base.table<EmbeddingRow, 'id'>('embeddings', 'id'),
+  /** Saved "Ask your memory" conversations (kept on this device; never indexed as memories) */
+  conversations: base.table<Conversation, 'id'>('conversations', 'id'),
+  /** Daily check-in answers (lib/checkin.ts) */
+  checkins: base.table<CheckinRecord, 'id'>('checkins', 'id'),
+  /** Tasks and events point back to the note they came from */
+  tasks: base.table<Task, 'id'>('tasks', 'id'),
+  events: base.table<CalEvent, 'id'>('events', 'id'),
+})
+
+db.onSaveError = (e) => {
+  console.error('Could not save', e)
+  toast(`Not saved. ${e instanceof Error ? e.message : String(e)}`, undefined, 8000)
+}
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const row = await db.settings.get(key)

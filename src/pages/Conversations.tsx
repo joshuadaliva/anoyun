@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useLiveQuery } from '../lib/useLiveQuery'
 import { AnimatePresence, motion } from 'motion/react'
 import { isThisYear, isToday, isYesterday, format } from 'date-fns'
 import { Lock, MessagesSquare, Plus, Search, Trash2 } from 'lucide-react'

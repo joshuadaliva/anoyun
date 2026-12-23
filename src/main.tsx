@@ -1,22 +1,19 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { requestPersistence } from './lib/backup'
+import { db } from './db'
 import { startAiWorker } from './lib/aiWorker'
 import { linkOldSaves } from './lib/autoFile'
 import { loadSpeakPrefs } from './lib/speak'
 import { startButtonSounds } from './lib/sounds'
 import { watchTheme } from './lib/theme'
-import { startDbGuard } from './lib/dbGuard'
 import './index.css'
 
-// Two copies of the app (Chrome tab + installed app) must not lock each other out of the database
-startDbGuard()
+// Open the notes right away (a problem is shown by components/DbNotice.tsx)
+db.ready().catch((e: unknown) => console.error('Could not open the database', e))
 
 // Light / dark mode (also follows the phone when set to System)
 watchTheme()
-// Ask the browser not to auto-delete our data when storage runs low
-requestPersistence()
 // Transcribe, read photos, organize, and index in the background when online
 startAiWorker()
 linkOldSaves().catch(() => {})
