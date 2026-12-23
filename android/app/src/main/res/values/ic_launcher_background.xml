@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#F97316</color>
+    <!-- Behind the logo while the app opens: the same as the app's own background -->
+    <color name="launch_background">#FAF7F2</color>
+</resources>

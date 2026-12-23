@@ -10,6 +10,7 @@ import type { CheckLog, CheckType, Debt, Memory, Parking } from '../types'
 import { BACKUP_EVERY, QUICK_ACTIONS } from '../lib/constants'
 import { ago, dayKey, peso, time } from '../lib/format'
 import { exportBackup } from '../lib/backup'
+import { isApp } from '../lib/platform'
 import { MemoryCard } from '../components/MemoryCard'
 import { LongList, Slot } from '../components/LongList'
 import { ScrollReveal } from '../components/ui'
@@ -322,7 +323,7 @@ function Shortcuts({ tasks, events }: { tasks?: Awaited<ReturnType<typeof allTas
 
 function BackupNudge() {
   const b = useLiveQuery(async () => ({ count: await db.memories.count(), last: (await db.settings.get('lastBackupAt'))?.value as number | undefined }))
-  if (!b || b.count < 3 || (b.last && Date.now() - b.last < BACKUP_EVERY)) return null
+  if (isApp || !b || b.count < 3 || (b.last && Date.now() - b.last < BACKUP_EVERY)) return null
   return (
     <div className="mt-4 flex items-center gap-3 rounded-2xl bg-stone-900 p-3 pl-4 text-white dark:bg-stone-800">
       <HardDriveDownload className="h-5 w-5 shrink-0 text-orange-400" />

@@ -8,6 +8,7 @@ import { db } from '../db'
 import { useApp } from '../store'
 import { useOnline } from '../lib/useOnline'
 import { BACKUP_EVERY } from '../lib/constants'
+import { isApp } from '../lib/platform'
 import { openAt, placeOf, savePlace, willOpenAt } from '../lib/scroll'
 import Welcome from '../pages/Welcome'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -63,7 +64,7 @@ export function Layout() {
   const backupDue = useLiveQuery(async () => {
     const count = await db.memories.count()
     const last = (await db.settings.get('lastBackupAt'))?.value as number | undefined
-    return count >= 3 && (!last || Date.now() - last > BACKUP_EVERY)
+    return !isApp && count >= 3 && (!last || Date.now() - last > BACKUP_EVERY)
   })
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
   const hideNav = /^\/(capture|memory|ask|conversations)/.test(pathname)

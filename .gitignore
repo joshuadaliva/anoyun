@@ -29,3 +29,12 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
+
+# The mobile app's web files (npm run build:app makes them again)
+dist-app/
+
+# The Android app's signing key and passwords: NEVER upload these (this repository is public)
+signing/
+*.jks
+*.keystore
+keystore.properties

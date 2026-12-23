@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon'
 import { Field, PageHeader, Sheet } from '../components/ui'
 import { toast, useApp } from '../store'
 import { AiSettings } from '../components/AiSettings'
-import { ChevronRight, CircleQuestionMark, FileText, KeyRound, Monitor, RectangleHorizontalPlay, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react'
+import { ChevronRight, CircleQuestionMark, FileText, FlaskConical, KeyRound, Monitor, RectangleHorizontalPlay, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { setButtonSounds } from '../lib/sounds'
 import { setTheme, useTheme, type Theme } from '../lib/theme'
@@ -16,6 +16,7 @@ import { clearAiCache } from '../lib/ai'
 import { kickAi } from '../lib/aiWorker'
 import { ReadAloudSetting } from '../components/ReadAloudSetting'
 import { useCheckinPrefs } from '../components/CheckIn'
+import { isApp } from '../lib/platform'
 
 interface InstallPrompt extends Event { prompt: () => Promise<void> }
 let deferredInstall: InstallPrompt | null = null
@@ -25,6 +26,9 @@ const LANGS = [['fil-PH', 'Filipino'], ['en-PH', 'English (Philippines)'], ['en-
 
 /** Full-width soft gray button used inside settings cards */
 const softBtn = 'mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-stone-100 py-3.5 text-[15px] font-semibold transition hover:bg-stone-200 active:scale-[.98] dark:bg-stone-800 dark:hover:bg-stone-700'
+
+/** Saving a file needs the phone's own way of doing it (phase 2 of docs/mobile-app-plan.md) */
+const NO_BACKUP_YET = 'Backups don’t work in the app yet. Don’t keep real notes here for now.'
 
 export default function Settings() {
   const savedKey = useLiveQuery(() => db.settings.get('geminiApiKey'))?.value as string | undefined
@@ -142,7 +146,7 @@ export default function Settings() {
         <p className="muted">Everything lives only on this device. Export a backup regularly and keep it somewhere safe (Google Drive, email to yourself…). Your API key is never included.</p>
         <p className="text-sm">Last backup: <b>{lastBackup ? ago(lastBackup) : 'never'}</b></p>
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={async () => { await exportBackup(); toast('Backup downloaded.') }} className="btn-primary"><Icon name="download" className="h-4 w-4" /> Export</button>
+          <button onClick={async () => { if (isApp) return toast(NO_BACKUP_YET); await exportBackup(); toast('Backup downloaded.') }} className="btn-primary"><Icon name="download" className="h-4 w-4" /> Export</button>
           <button onClick={() => fileRef.current?.click()} className="btn-ghost"><Icon name="upload" className="h-4 w-4" /> Import</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => { setPendingImport(e.target.files?.[0] ?? null); e.target.value = '' }} />
@@ -156,7 +160,13 @@ export default function Settings() {
         )}
       </section>
 
-      <section className="card space-y-3">
+      {isApp ? (
+        <section className="card">
+          <h2 className="text-lg font-bold">App test</h2>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Check reminders and storage on this phone.</p>
+          <Link to="/app-test" className={softBtn}><FlaskConical className="h-4 w-4" /> Open test page</Link>
+        </section>
+      ) : <section className="card space-y-3">
         <h2 className="font-bold">Install</h2>
         {standalone ? <p className="muted">You're using the installed app.</p> : (
           <>
@@ -165,7 +175,7 @@ export default function Settings() {
             <p className="muted text-xs">iPhone: open in Safari, tap Share, then "Add to Home Screen".</p>
           </>
         )}
-      </section>
+      </section>}
 
       <section className="card pb-1">
         <h2 className="font-bold">Help and privacy</h2>

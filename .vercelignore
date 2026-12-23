@@ -6,3 +6,9 @@ dev-dist
 *.local
 *.tsbuildinfo
 .vercel
+# The mobile app: the website doesn't need it, and the signing key must never be uploaded
+signing
+*.jks
+*.keystore
+android
+dist-app
