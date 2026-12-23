@@ -3,6 +3,7 @@ import { registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { PageHeader } from '../components/ui'
 import { storageInfo } from '../lib/backup'
+import { clearTestNotes, countTestNotes, runSqliteTest, TEST_NOTES, type SqliteResult } from '../lib/sqliteTest'
 import { toast } from '../store'
 
 /** Temporary (phase 1 of docs/mobile-app-plan.md): checks what only a real phone can answer. Only in the mobile app. */
@@ -92,6 +93,8 @@ export default function AppTest() {
         <button disabled={busy} onClick={() => remind(2)} className="btn-primary w-full">3. In 2 minutes, then close the app</button>
       </section>
 
+      <SqliteCard />
+
       <section className="card space-y-3">
         <h2 className="font-bold">Your notes</h2>
         <Row label="Protected from auto-delete" value={kept === null ? '…' : kept ? 'Yes' : 'No'} />
@@ -104,5 +107,47 @@ export default function AppTest() {
         <Row label="Browser engine" value={navigator.userAgent.match(/Chrome\/(\d+)/)?.[1] ?? 'Unknown'} />
       </section>
     </div>
+  )
+}
+
+const ms = (n: number) => (n < 1000 ? `${n} ms` : `${(n / 1000).toFixed(1)} seconds`)
+
+/** Phase 2A: the new database, before any screen uses it */
+function SqliteCard() {
+  const [count, setCount] = useState<number | null>(null)
+  const [result, setResult] = useState<SqliteResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  async function run(work: () => Promise<unknown>) {
+    setBusy(true)
+    setProblem('')
+    try {
+      await work()
+      setCount(await countTestNotes())
+    } catch (e) {
+      setProblem((e as Error).message || String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  useEffect(() => { void run(async () => {}) }, [])
+
+  return (
+    <section className="card space-y-3">
+      <h2 className="font-bold">New database (SQLite)</h2>
+      <p className="muted text-sm">Saves {TEST_NOTES.toLocaleString('en-US')} made-up notes in a separate place. Your own notes are not touched.</p>
+      <Row label="Test notes saved" value={count === null ? '…' : count.toLocaleString('en-US')} />
+      {result && <>
+        <Row label="Save them all" value={ms(result.save)} />
+        <Row label="Read them all" value={ms(result.read)} />
+        <Row label="Find one week" value={ms(result.search)} />
+        <Row label="Came back the same" value={result.same ? 'Yes' : 'No'} />
+        <Row label="Failed save undone" value={result.undone ? 'Yes' : 'No'} />
+      </>}
+      {problem && <p className="text-sm font-medium text-red-600 dark:text-red-400">{problem}</p>}
+      <button disabled={busy} onClick={() => run(async () => { setResult(null); setResult(await runSqliteTest()) })} className="btn-primary w-full">{busy ? 'Working…' : 'Test the new database'}</button>
+      <button disabled={busy || !count} onClick={() => run(async () => { await clearTestNotes(); setResult(null) })} className="btn-ghost w-full">Delete the test notes</button>
+    </section>
   )
 }

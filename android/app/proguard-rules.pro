@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# SQLite's native code looks these classes up by name, so shrinking must not rename or remove them
+-keep class net.zetetic.database.** { *; }

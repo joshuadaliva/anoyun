@@ -1,38 +1,41 @@
 # AnoYun mobile app: plan
 
-Written 2026-12-23. Revised the same day: **keep Dexie for now**, SQLite only if it's needed later.
-**Status:** phase 1 is built on this computer. The first GitHub build and the phone checks are still to do.
+Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexie is removed completely in phase 2.
+**Status:** phase 1 is on the phone and its reminders work. Its last phone checks are still to do. Phase 2A has started: SQLite is added, and its test (Settings > App test) still has to pass on the phone.
 
 ## Decisions
 
 | Topic | Decision |
 |---|---|
 | Mobile framework | Capacitor 9 |
-| Database | Dexie, as it is today |
-| Photos and voice notes | Stay inside the database, as they are today |
+| Where AnoYun runs | Mobile app only. After phase 2, the website becomes a download page |
+| Database | SQLite (`@capacitor-community/sqlite` 9). Dexie is removed in phase 2 |
+| Photos and voice notes | Files in the app's private folder. SQLite keeps their names |
 | Reminders | Local notifications (no server, work offline) |
 | Platform | Android 8 or newer first. iPhone later (needs a Mac) |
 | Building the APK | GitHub Actions, because Android Studio needs more RAM than this PC has |
-| Branch | `mobile-app`. `main` is not affected |
+| Branch | `mobile-app`. **Not merged into `main`** while `main` still runs the website |
 | App ID | `com.anoyun.app` |
 
-## One codebase for the website and the app
+## What happens to the website
 
-With Dexie kept, the same code can run in both places. Phone-only features sit behind one check
-(`Capacitor.isNativePlatform()`), so the website keeps its current behavior.
-The branch can be merged into `main` later, after checking that the website still works the same.
-
-The two don't share notes. Data moves from one to the other with a backup file.
+- It stays online as it is now, from `main`, until your notes are safely in the app
+- **Merging `mobile-app` into `main` would replace the website's code and break it**, so don't merge while you still need it
+- Your website notes live in your browser, not in the code. Removing Dexie from the app doesn't delete them
+- Export a backup from the website and import it in the app (2C). Check the counts before clearing anything
+- After phase 2 it becomes a download page (see "Website: download page" below). Keep the last website backup file either way
 
 ## What changes
 
 ### Stays the same
-Screens, design, animations, page routes, all 55 files that use the database, the 16 tables, photos and audio,
-AI, Ask, check-in rules, and the locked facts' encryption.
+How the screens look and behave, animations, page routes, the 16 tables and their fields, AI, Ask, check-in rules, the
+locked facts' encryption, and the backup file format (so the app can read the website's backups).
 
-### Gets a phone version (the website keeps the current one)
-| Feature | File | In the mobile app |
+### Replaced with a phone version
+| Feature | File | New version |
 |---|---|---|
+| Database | `src/db.ts` | SQLite, behind the same commands the screens use now |
+| Photos and recordings | `src/components/ui.tsx`, `PhotoViewer.tsx`, `AudioPlayer.tsx`, `ai.ts` and others | Read from files |
 | Backup | `src/lib/backup.ts` | Save to a phone folder and share, plus automatic backups |
 | Parking alert | `src/pages/Parking.tsx` | Scheduled notification, works with the app closed |
 | Dictate | `src/lib/speech.ts` | Native speech recognition plugin |
@@ -40,31 +43,39 @@ AI, Ask, check-in rules, and the locked facts' encryption.
 | Calendar file | `src/lib/ics.ts` | Native share |
 | Save photo | `PhotoViewer.tsx` | Native share |
 
-### Turned off in the mobile app only
-- The service worker and the "Update available" banner (`vite.config.ts`, `Layout.tsx`). The files are already inside the app
-- The Install section in Settings
+### Removed in phase 2
+- Dexie: `dexie`, `dexie-react-hooks` and `dexie-export-import`, now imported in 40 files
+- `src/lib/dbGuard.ts` and `DbNotice.tsx`, which only handle two browser tabs sharing one database
+- The service worker, the "Update available" banner, the Install section, and the separate website build
+- Website-only files: `pwa-assets.config.ts`, the `pwa-*` and `maskable` icons, and the app's use of `vercel.json`
+- The "are we in the mobile app?" checks, since the answer is always yes
 
 ### Added
 - `android/`, `capacitor.config.ts`, `.github/workflows/android.yml`
-- `src/lib/reminders.ts` (notifications) and a small file for "are we in the mobile app?"
+- `src/lib/reminders.ts` (notifications)
 
-## The risk of keeping Dexie
+## Why SQLite
 
-Dexie saves in the WebView's storage. Capacitor's docs warn that the phone can clear it when space runs low, unless
-Android marks it as protected. The app already asks for that protection when it opens (`requestPersistence`).
+Dexie saves in the WebView's storage, which Android can clear when the phone is very low on space. Phase 1 showed that
+Android never marks that storage as protected inside an app. SQLite is a normal file in the app's own private folder,
+which Android doesn't clear to free up space.
 
-- Phase 1 checks on a real phone whether Android says yes
-- Phase 2 adds automatic backups before any real notes go in
-- Uninstalling the app or tapping "Clear data" deletes the notes. SQLite would have the same problem, so backups matter either way
+**It doesn't replace backups.** Uninstalling the app, tapping "Clear data" or losing the phone still deletes the notes.
 
-### Move to SQLite later if
-- Android refuses the protection in phase 1
-- An iPhone version is planned (Capacitor's docs list no such protection there)
-- The whole database must be encrypted
-- The app gets slow with many notes
+### What was checked (2026-12-23)
+- 55 files use the database, with 67 self-refreshing queries (`useLiveQuery`) and 17 multi-step saves (`db.transaction`)
+- They use a small set of Dexie's commands (about 30), so a layer with the same commands can stand in for Dexie. Most
+  screens then don't need to be rewritten
+- `@capacitor-community/sqlite` 9.0.0 supports Capacitor 9 and Android 8 or newer. It is not made by the Capacitor team
 
-It would be a large change: 55 files, 67 self-refreshing queries, 17 multi-step saves, and moving photos and audio
-into files. New code should keep using `src/db.ts` the way it does now, so this stays possible.
+### Risks
+| Risk | What we do about it |
+|---|---|
+| The new layer answers differently from Dexie | Run the same commands on both and compare the results, before any screen uses it. Dexie stays as a testing tool until 2D |
+| Slower: every answer crosses from Android to the WebView, and many screens read whole tables | Measure with thousands of notes on the phone. If it's slow, keep the text rows in memory |
+| Two saves at once mix together | One queue for all saves. A multi-step save is written completely or not at all |
+| A note and its photo file get out of step | Write the file first, then the note. Clean up unused files when the app opens, so Undo still works |
+| The plugin stops being updated | Only one file talks to it, so it can be replaced |
 
 ## Phases
 
@@ -80,18 +91,74 @@ The test page is in Settings > App test, only in the mobile app. The signing key
 - GitHub Actions workflow that builds a signed APK
 - A temporary test page: schedule a notification, and show whether storage is protected
 
+**Found on the phone:** storage is never protected, so phase 2 moves to SQLite. The plugin's exact timer came 2 minutes
+late with every permission on. Android's alarm clock timer (`AlarmClockPlugin.java`) fixed it.
+
 **Done when:** the APK installs, animations feel smooth, voice recording and photos work, notes are still there after a
-phone restart, storage shows as protected, the test notification arrives with the app closed and airplane mode on, and
+phone restart, the test notification arrives with the app closed and airplane mode on, and
 a second APK installs over the first without losing notes.
 
-### Phase 2: Backups and moving your data (medium)
-- Save the backup to a phone folder that survives uninstalling, and Share to send a copy to Google Drive
-- Automatic backup, keeping the last few and never replacing the only good one
-- Restore a backup made by the website. The file format stays the same, so both can read it
-- Large backups with many photos and recordings are written in parts, so the app doesn't run out of memory
+### Phase 2: SQLite, backups and moving your data (large)
+Four parts. Each is tested before the next one starts.
+
+**The test notes now in the app will not carry over.** The app starts empty after 2A,
+and photos and recordings can't be saved until 2B, so 2A is tested with typed notes.
+
+#### 2A: Notes in SQLite
+- Add the plugin, and first check that it builds on GitHub and saves on the phone
+- Create the 16 tables. Each row keeps its full data, plus separate columns for the fields we search by
+- Write the layer with the same commands as Dexie: read, search, save, multi-step saves, and self-refreshing screens
+- Point the 40 files that import Dexie to the new layer
+- A browser version of SQLite, for testing on this computer only
+- Tests that run the same commands on Dexie and SQLite and compare the results
+- Database version numbers from the start, so later updates can change tables without losing notes
+- Not encrypted as a whole, the same as today. Locked facts stay encrypted with the PIN
+
+**Done when:** the comparison tests pass, every screen works in the app, notes survive a restart and an app update, lists
+stay fast with 5,000 notes.
+
+#### 2B: Photos and recordings as files
+- Save each one as a file. The note keeps its name, size and type
+- Update the places that show, play, edit, compare or send them to the AI
+- Delete unused files when the app opens, never right after a delete, so Undo works
+
+**Done when:** adding, viewing, editing, deleting and Undo work for photos and recordings, and nothing is lost if the app
+is closed in the middle of a save.
+
+#### 2C: Backups and moving your data
+- Export: save to Documents/AnoYun, which survives uninstalling, or Share to Google Drive
+- Import a backup made by the website, with our own reader instead of Dexie's. The app's backups use the same format
+- Automatic backup once a week if something changed, keeping the last 3 and never replacing the only good one
+- Large backups are written in parts, so the app doesn't run out of memory
+- "Delete all data" also deletes the SQLite file and the photo files. Backups in Documents stay, and the screen says so
 
 **Done when:** a real backup from the website restores with matching counts for notes, photos, audio, tasks, events
-and debts, and a backup still restores after uninstalling and reinstalling. **Now it's safe for real notes.**
+and debts, and a backup still restores after uninstalling and reinstalling.
+
+#### 2D: Remove Dexie and the website parts
+- Before starting: your website notes are in the app with matching counts, and the backup file is kept somewhere safe
+- Remove everything under "Removed in phase 2" above
+- Keep the comparison tests' expected answers, so SQLite can still be checked without Dexie
+- Update the README
+
+**Done when:** no code, package or built file mentions Dexie (except the reader for old backups), the app builds, and
+everything from 2A to 2C still works. **Now it's safe for real notes.**
+
+### Website: download page (small, after phase 2)
+The website stops being the app and becomes one page that explains AnoYun and lets people download it.
+
+- **What is Ano nga ba yun?** A short introduction, then what it does, with real screenshots and the promo video
+- A Download button for Android, the version number, and steps for installing an APK from outside the Play Store
+- Common questions: is it free, does it work offline, where are my notes, do I need a Gemini key. Links to Privacy and Terms
+- The APK is published on GitHub Releases. The files under GitHub Actions need a login and disappear after 30 days
+- Its own `website/` folder, with none of the app's code
+- **A way to export old notes stays on the site.** Anyone who used the website still has notes in their browser, and
+  replacing the page would leave them no way to get those out
+- Turn off the old service worker, or returning visitors keep seeing the old app
+- Remove the App test page from the app before sharing the link
+
+**Done when:** the page works on a phone and a computer, the button downloads the newest APK, an old website copy switches
+to the new page, and its notes can still be exported.
 
 ### Phase 3: Reminders (medium)
 - Tasks and events with a time, the daily check-in, parking (10 minutes before), debts with a due date
@@ -100,6 +167,8 @@ and debts, and a backup still restores after uninstalling and reinstalling. **No
 - Tapping a notification opens that task or event
 - Ask for permission only when the first reminder is set, and explain it when it's refused
 - After an offline voice note: "No reminder set yet. Add a time?"
+- Use the alarm clock timer for anything with an exact time. After a phone restart the plugin sets its ordinary timer
+  again, so those reminders must be moved back to the alarm clock timer
 
 **Done when:** reminders arrive offline, with the app closed and after a phone restart, and none arrive for finished or
 deleted items.
@@ -111,12 +180,12 @@ deleted items.
 - Camera, location and microphone permissions, the status bar, notch and keyboard
 - Long-press icon shortcuts (Voice note, Quick note, Where, Ask, Checks)
 
-**Done when:** everything the website can do also works in the app.
+**Done when:** everything the website could do also works in the app.
 
 ### Phase 5: Finish and daily use (medium)
 - Speed on long lists, app start time, battery use
 - Update the Help, Privacy and Terms pages, which describe a browser app
-- Check that the website still works the same, then decide whether to merge into `main`
+- Decide whether `mobile-app` becomes `main`
 - Use it daily and fix what comes up
 
 **Done when:** you've used it as your only AnoYun for two weeks without losing anything.
@@ -127,4 +196,4 @@ deleted items.
 - Decide what other users do about the Gemini key, since each person has to enter their own today
 
 ## Not included
-SQLite, iPhone, syncing between devices, accounts, and push notifications from a server.
+The website as an app, iPhone, syncing between devices, accounts, and push notifications from a server.
