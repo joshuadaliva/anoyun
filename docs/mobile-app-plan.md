@@ -14,16 +14,13 @@ Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexi
 | Reminders | Local notifications (no server, work offline) |
 | Platform | Android 8 or newer first. iPhone later (needs a Mac) |
 | Building the APK | GitHub Actions, because Android Studio needs more RAM than this PC has |
-| Branch | `mobile-app`. **Not merged into `main`** while `main` still runs the website |
+| Branch | `mobile-app` for work. Merged into `main` on 2026-12-24, which puts `website/` online |
 | App ID | `com.anoyun.app` |
 
-## What happens to the website
+## What happened to the website
 
-- It stays online as it is now, from `main`, until your notes are safely in the app
-- **Merging `mobile-app` into `main` would replace the website's code and break it**, so don't merge while you still need it
-- Your website notes live in your browser, not in the code. Removing Dexie from the app doesn't delete them
-- Export a backup from the website and import it in the app (2C). Check the counts before clearing anything
-- After phase 2 it becomes a download page (see "Website: download page" below). Keep the last website backup file either way
+On 2026-12-24 the download page replaced it (see "Website: download page" below). The old code is still in Git, up to
+`eb9274c`. Old notes stay in people's browsers, and the page's Old website notes link saves them to a file for the app.
 
 ## What changes
 
@@ -180,22 +177,17 @@ The website stops being the app and becomes one page that explains AnoYun and le
 **Done when:** the page works on a phone and a computer, the button downloads the newest APK, an old website copy switches
 to the new page, and its notes can still be exported.
 
-**Built on 2026-12-23, not live yet.** It's in `website/`: plain HTML, CSS and JavaScript, with nothing to build. The user prefers the calm first design: plain background, straight phones, orange only for what matters. A busier redesign was tried and dropped, keeping its sorting demo, download card with QR code and 3 install steps.
+**Live since 2026-12-24 at anoyun.vercel.app**, with AnoYun 0.1.12 as the first release (`v1`). Built on 2026-12-23. It's in `website/`: plain HTML, CSS and JavaScript, with nothing to build. The user prefers the calm first design: plain background, straight phones, orange only for what matters. A busier redesign was tried and dropped, keeping its sorting demo, download card with QR code and 3 install steps.
 - Tested against a copy of the real website (anoyun.vercel.app): the old copy in the browser removes itself and shows the
   new page, about 7 seconds after opening. 1,200 old notes, two photos and a recording were saved to a file and restored in the app with
   nothing changed. `tests/website.test.ts` keeps checking that the app can read that file
-- Not tested yet: the release step on GitHub, the real download, Vercel's own settings, and an iPhone (for old notes)
+- Checked live: every page, the download, a new visitor and an old visitor. Not tested: saving old notes on an iPhone
 - `privacy.html` and `terms.html` are made from the app's own text. After changing `src/pages/Info.tsx`: `npm run site:pages`
 
-Going live, in this order (after two weeks of daily use without losing anything):
-1. Remove the App test page from the app (done on 2026-12-24)
-2. Publish the app: push a tag that starts with `v` (`git tag v1`, then `git push origin v1`). GitHub builds it and puts
-   `AnoYun.apk` on the Releases page. The page's button says "Not ready to download yet" until this is done
-3. Save your own website notes to a file one last time
-4. In Vercel, in the website's project: set Root Directory to `website` and the production branch to `mobile-app`, then
-   deploy. **The address has to stay anoyun.vercel.app**, or the old notes can't be read
-5. Open the site on a phone that used the old website, and check that the new page appears and finds the notes
-6. Change the install part of README.md to point to the page
+How it's set up: `mobile-app` was merged into `main` on 2026-12-24. Vercel puts the `website` folder of `main` online (Root Directory is
+`website`). **The address has to stay anoyun.vercel.app**, or people's old notes can't be read.
+- To change the website: commit and push on `mobile-app`, then `git push origin mobile-app:main`
+- To publish a new app version: push a new tag (`git tag v2`, then `git push origin v2`)
 
 To undo it: in Vercel, bring back the deployment from before (Instant Rollback). The notes in people's browsers stay either way.
 
