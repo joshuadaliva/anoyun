@@ -11,8 +11,8 @@ import android.content.pm.PackageManager;
 import android.widget.RemoteViews;
 
 /**
- * The home screen widget: Voice, Type and Ask. Voice records right there (VoiceService); the other two open the app on their
- * page, the same way the icon's shortcuts do. Its layouts are res/layout/widget_*.xml, all the same size.
+ * The home screen widget: Voice, Type and Ask. Voice records right there (VoiceService), Type opens a small box over
+ * the home screen (NoteBox), and Ask opens the app on its page, the same way the icon's shortcuts do. Its layouts are res/layout/widget_*.xml, all the same size.
  */
 public class VoiceWidget extends AppWidgetProvider {
 
@@ -48,7 +48,7 @@ public class VoiceWidget extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_buttons);
         views.setOnClickPendingIntent(R.id.widget_open, open(context, null));
         views.setOnClickPendingIntent(R.id.widget_voice, voice(context));
-        views.setOnClickPendingIntent(R.id.widget_type, open(context, "note"));
+        views.setOnClickPendingIntent(R.id.widget_type, write(context));
         views.setOnClickPendingIntent(R.id.widget_ask, open(context, "ask"));
         show(context, views);
     }
@@ -89,6 +89,10 @@ public class VoiceWidget extends AppWidgetProvider {
     private static PendingIntent voice(Context context) {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return open(context, "voice");
         return PendingIntent.getForegroundService(context, 0, new Intent(context, VoiceService.class), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent write(Context context) {
+        return PendingIntent.getActivity(context, 0, new Intent(context, NoteBox.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
     }
 
     static PendingIntent button(Context context, String action) {

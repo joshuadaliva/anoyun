@@ -5,4 +5,5 @@
     <color name="widget_ink">#FAFAF9</color>
     <color name="widget_soft">#D6D3D1</color>
     <color name="widget_press">#33FFFFFF</color>
+    <color name="note_line">#44403C</color>
 </resources>

@@ -52,6 +52,16 @@
             android:name=".VoiceService"
             android:exported="false"
             android:foregroundServiceType="microphone|shortService" />
+        <!-- Its Type button: a small box over the home screen, apart from the app itself (its own task) -->
+        <activity
+            android:name=".NoteBox"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/note_title"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/NoteBox"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
 
         <!-- Sets the reminders again after the phone restarts. It calls the plugin's own receiver, which must not also run by itself. -->
         <receiver

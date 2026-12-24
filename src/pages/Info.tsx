@@ -192,7 +192,7 @@ function Help() {
       </Topic>
       <Topic title="Open something faster">
         <p>Long-press the AnoYun icon on your phone for shortcuts: Voice note (starts recording right away), Quick note, Where, Ask and Checks. Open the app once first.</p>
-        <p>There is also a widget for your home screen: hold an empty spot, tap Widgets, then AnoYun. Its Voice button records without opening the app. The recording becomes a note, and is turned into text, the next time you open AnoYun.</p>
+        <p>There is also a widget for your home screen: hold an empty spot, tap Widgets, then AnoYun. Voice records and Type opens a small box to write in, both without opening the app. AnoYun adds them to your notes, and sorts them, the next time you open it.</p>
       </Topic>
 
       <Topic title="Get reminders">

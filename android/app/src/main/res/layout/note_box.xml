@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NoteBox.java. The empty part above the box closes it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/note_page"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/note_close">
+    <LinearLayout
+        android:id="@+id/note_box"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/note_sheet"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="@dimen/note_edge">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginEnd="10dp"
+                android:importantForAccessibility="no"
+                android:src="@mipmap/ic_launcher" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/note_title"
+                android:textColor="@color/widget_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <EditText
+            android:id="@+id/note_words"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/note_field"
+            android:gravity="top|start"
+            android:hint="@string/widget_question"
+            android:imeOptions="flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="@integer/note_most_lines"
+            android:minLines="@integer/note_lines"
+            android:padding="12dp"
+            android:textColor="@color/widget_ink"
+            android:textColorHint="@color/widget_soft"
+            android:textSize="16sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/note_discard"
+                style="@style/NoteButton"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/widget_button_card"
+                android:text="@string/widget_discard"
+                android:textColor="@color/widget_ink" />
+            <Button
+                android:id="@+id/note_save"
+                style="@style/NoteButton"
+                android:background="@drawable/widget_button_main"
+                android:text="@string/note_save"
+                android:textColor="@color/widget_on_main" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

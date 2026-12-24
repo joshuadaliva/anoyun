@@ -1,4 +1,4 @@
-/** Voice notes from the home screen widget: each becomes one note, and none is lost or added twice. */
+/** Notes from the home screen widget: each becomes one note, and none is lost or added twice. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import './resolve.ts'
@@ -23,7 +23,7 @@ function fresh(names: string[]) {
   const files = {
     there, stuck: false, unreadable: '',
     list: async () => [...there.keys()],
-    read: async (n: string) => { if (n === files.unreadable) throw new Error('unreadable'); return new Blob([there.get(n)!], { type: 'audio/mp4' }) },
+    read: async (n: string, type: string) => { if (n === files.unreadable) throw new Error('unreadable'); return new Blob([there.get(n)!], { type }) },
     remove: async (n: string) => { if (files.stuck) throw new Error('closed'); there.delete(n) },
   }
   return { files }
@@ -68,4 +68,14 @@ test('one that cannot be read does not hold back the others', async () => {
   files.unreadable = NAME
   assert.equal(await takeWidgetNotes(files as any), 1)
   assert.deepEqual([...files.there.keys()], [NAME])
+})
+
+test('a note written in the small box keeps every letter, and its own day', async () => {
+  const { files } = fresh([`${START}.txt`, 'note.part', NAME])
+  const words = 'Nilagay ko ang susi sa "drawer" ni Ate Ni\u00f1a \ud83d\udd11\nBukas: \u20b1500'
+  files.there.set(`${START}.txt`, words)
+  assert.equal(await takeWidgetNotes(files as any), 2) // made at the same moment as a recording: still two notes
+  const m = (await db.memories.toArray()).find((x) => !x.audio)!
+  assert.deepEqual([m.text, m.createdAt, m.date, m.aiStatus, m.transcription, m.audioDuration], [words, START, '2026-03-10', 'pending', undefined, undefined])
+  assert.deepEqual([...files.there.keys()], ['note.part'])
 })

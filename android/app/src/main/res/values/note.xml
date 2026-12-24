@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small box for the widget's Type button (NoteBox.java). Its other colors are the widget's. -->
+<resources>
+    <color name="note_line">#D6D3D1</color>
+    <dimen name="note_edge">16dp</dimen>
+    <integer name="note_lines">3</integer>
+    <integer name="note_most_lines">6</integer>
+
+    <string name="note_title">New note</string>
+    <string name="note_save">Save</string>
+    <string name="note_close">Close and keep the words for later</string>
+    <string name="note_saved">Saved to AnoYun</string>
+    <string name="note_failed">Not saved. Is the phone full?</string>
+
+    <!-- See-through, so the home screen stays behind it -->
+    <style name="NoteBox" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.4</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/NoteBoxMove</item>
+        <item name="colorAccent">@color/widget_main</item>
+    </style>
+    <style name="NoteBoxMove" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/note_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/note_out</item>
+        <item name="android:taskOpenEnterAnimation">@anim/note_in</item>
+        <item name="android:taskCloseExitAnimation">@anim/note_out</item>
+    </style>
+    <style name="NoteButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

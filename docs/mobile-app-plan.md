@@ -237,10 +237,10 @@ deleted items.
 **Done when:** you've used it as your only AnoYun for two weeks without losing anything.
 
 ### Home screen widget (started 2026-12-24)
-Voice, Type and Ask on the home screen (`VoiceWidget.java`). Type and Ask open the app, like the icon shortcuts.
-- **Voice records without opening the app** (`VoiceService.java`, a microphone foreground service). Android allows this from a widget tap, but it has to be tested on each phone. If the phone refuses, the widget says so and a tap records in the app
+Voice, Type and Ask on the home screen (`VoiceWidget.java`). Ask opens the app, like the icon shortcut.
+- **Voice records without opening the app** (`VoiceService.java`, a microphone foreground service). Works on the OPPO with Android 16, also with the screen locked. If the phone refuses, the widget says so and a tap records in the app
 - The recording is saved as a file in the app's private `widget` folder. The app turns it into a note when it opens (`src/lib/widgetNotes.ts`), and removes the file only after the note is saved
-- Next: a small box for Type, so it doesn't open the app either
+- **Type opens a small box over the home screen** (`NoteBox.java`), and saves a text file in the same folder. Closing it without Save or Discard keeps the words for the next time
 
 ### Phase 6: Play Store (optional)
 - Developer account (one-time $25), store page, privacy policy link, data safety form

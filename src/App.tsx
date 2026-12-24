@@ -82,7 +82,7 @@ startReminders((path) => { void router.navigate(path) })
 
 // Long-press the app's icon. Voice note and Ask are Home itself: no extra Back step when Home is already open.
 startShortcuts((path) => { void router.navigate(path, { replace: path.startsWith('/?') && router.state.location.pathname === '/' }) })
-// Voice notes recorded on the home screen widget
+// Notes made on the home screen widget
 startWidgetNotes(() => kickAi(300))
 // The phone's Back button. A page with unsaved changes still asks first.
 if (Capacitor.isPluginAvailable('App') && Capacitor.isNativePlatform()) void Phone.addListener('backButton', () => {
