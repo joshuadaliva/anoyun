@@ -14,7 +14,7 @@ Written 2026-12-23. Revised the same day: **mobile app only, with SQLite**. Dexi
 | Reminders | Local notifications (no server, work offline) |
 | Platform | Android 8 or newer first. iPhone later (needs a Mac) |
 | Building the APK | GitHub Actions, because Android Studio needs more RAM than this PC has |
-| Branch | `mobile-app` for work. Merged into `main` on 2026-12-24, which puts `website/` online |
+| Branch | `main` for everything, since 2026-12-24. Pushing it puts `website/` online |
 | App ID | `com.anoyun.app` |
 
 ## What happened to the website
@@ -186,7 +186,7 @@ to the new page, and its notes can still be exported.
 
 How it's set up: `mobile-app` was merged into `main` on 2026-12-24. Vercel puts the `website` folder of `main` online (Root Directory is
 `website`). **The address has to stay anoyun.vercel.app**, or people's old notes can't be read.
-- To change the website: commit and push on `mobile-app`, then `git push origin mobile-app:main`
+- To change the website: commit and push. It goes live by itself
 - To publish a new app version: push a new tag (`git tag v2`, then `git push origin v2`)
 
 To undo it: in Vercel, bring back the deployment from before (Instant Rollback). The notes in people's browsers stay either way.
@@ -232,7 +232,6 @@ deleted items.
 ### Phase 5: Finish and daily use (medium)
 - Speed on long lists, app start time, battery use
 - Update the Help, Privacy and Terms pages, which describe a browser app
-- Decide whether `mobile-app` becomes `main`
 - Use it daily and fix what comes up
 
 **Done when:** you've used it as your only AnoYun for two weeks without losing anything.

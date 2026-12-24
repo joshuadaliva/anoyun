@@ -1,11 +1,11 @@
-# Builds the Android app (an APK you can install) each time the mobile-app branch is pushed.
+# Builds the Android app (an APK you can install) each time main is pushed.
 # Pushing a tag that starts with "v" (git tag v1, then git push origin v1) also puts the app on the download page.
 # Needs two repository secrets: see signing/READ-ME-FIRST.txt on the computer that made the key.
 name: Android app
 
 on:
   push:
-    branches: [mobile-app]
+    branches: [main]
     tags: ['v*']
     paths-ignore: ['docs/**', '**.md', 'website/**']
   workflow_dispatch:

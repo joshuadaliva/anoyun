@@ -136,4 +136,4 @@ tests/            what npm test runs
 
 </details>
 
-GitHub Actions builds and signs the app when `mobile-app` is pushed. Pushing a tag such as `v2` also publishes it on the [Releases page](https://github.com/joshuadaliva/anoyun/releases). The signing key isn't in this repository. More detail is in [the mobile app plan](docs/mobile-app-plan.md).
+GitHub Actions builds and signs the app when `main` is pushed. Pushing a tag such as `v2` also publishes it on the [Releases page](https://github.com/joshuadaliva/anoyun/releases). The signing key isn't in this repository. More detail is in [the mobile app plan](docs/mobile-app-plan.md).
