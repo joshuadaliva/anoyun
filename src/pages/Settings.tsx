@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon'
 import { Field, PageHeader, Sheet } from '../components/ui'
 import { toast, useApp } from '../store'
 import { AiSettings } from '../components/AiSettings'
-import { ChevronRight, CircleQuestionMark, FileText, FlaskConical, KeyRound, Monitor, RectangleHorizontalPlay, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react'
+import { ChevronRight, CircleQuestionMark, FileText, KeyRound, Monitor, RectangleHorizontalPlay, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { setButtonSounds } from '../lib/sounds'
 import { setTheme, useTheme, type Theme } from '../lib/theme'
@@ -113,12 +113,6 @@ export default function Settings() {
       <CheckinSetting />
 
       <BackupSetting />
-
-      <section className="card">
-        <h2 className="text-lg font-bold">App test</h2>
-        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Check reminders and storage on this phone.</p>
-        <Link to="/app-test" className={softBtn}><FlaskConical className="h-4 w-4" /> Open test page</Link>
-      </section>
 
       <section className="card pb-1">
         <h2 className="font-bold">Help and privacy</h2>

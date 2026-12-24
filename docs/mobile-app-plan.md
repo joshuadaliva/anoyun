@@ -92,7 +92,7 @@ Each phase ends with something to check. Don't start the next one until the chec
 **Do not put real notes in the mobile app before the end of phase 2.**
 
 ### Phase 1: Android app that opens (small)
-The test page is in Settings > App test, only in the mobile app. The signing key is in `signing/`, which git ignores.
+The test page (Settings > App test) was removed on 2026-12-24. The signing key is in `signing/`, which git ignores.
 
 - Add Capacitor, the Android project, app icon and splash screen
 - Turn off the service worker, update banner and Install section in the mobile build
@@ -188,7 +188,7 @@ to the new page, and its notes can still be exported.
 - `privacy.html` and `terms.html` are made from the app's own text. After changing `src/pages/Info.tsx`: `npm run site:pages`
 
 Going live, in this order (after two weeks of daily use without losing anything):
-1. Remove the App test page from the app
+1. Remove the App test page from the app (done on 2026-12-24)
 2. Publish the app: push a tag that starts with `v` (`git tag v1`, then `git push origin v1`). GitHub builds it and puts
    `AnoYun.apk` on the Releases page. The page's button says "Not ready to download yet" until this is done
 3. Save your own website notes to a file one last time

@@ -159,7 +159,7 @@ export function planReminders(rows: ReminderRows, now = Date.now()): Reminder[] 
 export function idOf(key: string) {
   let h = 2166136261
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
-  return ((h >>> 0) % 2147480000) + 1000 // under 1000 is for the App test page
+  return ((h >>> 0) % 2147480000) + 1000 // under 1000 was for the old App test page
 }
 
 /** A reminder the phone has: waiting, or shown and not tapped or swiped away yet */

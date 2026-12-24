@@ -69,7 +69,6 @@ const router = createBrowserRouter([
       { path: '/help', lazy: info('help') },
       { path: '/ask', lazy: Ask },
       { path: '/conversations', lazy: Conversations },
-      { path: '/app-test', lazy: page(() => import('./pages/AppTest')) },
       { path: '/tools', element: <Navigate to="/timeline" replace /> },
       { path: '*', element: <Home /> },
     ],

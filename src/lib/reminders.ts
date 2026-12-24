@@ -1,7 +1,6 @@
 /**
  * Keeps the reminders waiting on the phone the same as the list lib/reminderPlan.ts makes from what is saved.
- * Android shows them by itself: no internet, and the app can be closed. The only file that talks to the notification plugin
- * (besides the App test page).
+ * Android shows them by itself: no internet, and the app can be closed. The only file that talks to the notification plugin.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
