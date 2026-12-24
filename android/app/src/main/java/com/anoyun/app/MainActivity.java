@@ -17,4 +17,11 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
+
+    /** The microphone may have been allowed just now, which changes what the widget's Voice button does */
+    @Override
+    public void onStop() {
+        super.onStop();
+        VoiceWidget.refresh(this);
+    }
 }

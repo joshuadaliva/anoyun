@@ -41,6 +41,20 @@ export const phoneFiles: FileStore = {
   wipe: () => Filesystem.rmdir({ path: FOLDER, directory: Directory.Data, recursive: true }),
 }
 
+/** Voice notes from the home screen widget, waiting to be added (widgetNotes.ts). VoiceService.java writes them. */
+const waiting = (name: string) => ({ path: `widget/${name}`, directory: Directory.Data })
+export const widgetFiles = {
+  /** None yet: there is no folder */
+  list: async () => (await Filesystem.readdir(waiting('')).catch(() => ({ files: [] }))).files.map((f) => f.name),
+  async read(name: string) {
+    const r = await fetch(Capacitor.convertFileSrc((await Filesystem.getUri(waiting(name))).uri))
+    const audio = new Blob([r.ok ? await r.arrayBuffer() : ''], { type: 'audio/mp4' })
+    if (!audio.size || audio.size !== (await Filesystem.stat(waiting(name))).size) throw new Error('The recording could not be read.')
+    return audio
+  },
+  remove: (name: string) => Filesystem.deleteFile(waiting(name)),
+}
+
 /** A copy other apps may read, for the Share screen. Only the last one is kept. */
 export async function copyToShare(name: string, content: Blob): Promise<string> {
   await clearShared()

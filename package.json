@@ -9,7 +9,7 @@
     "phone": "node scripts/phone.mjs",
     "icons:android": "node scripts/android-icons.mjs",
     "site:pages": "node scripts/site-pages.mjs",
-    "test": "node --test tests/localDb.test.ts tests/backup.test.ts tests/reminders.test.ts tests/back.test.ts tests/website.test.ts"
+    "test": "node --test tests/localDb.test.ts tests/backup.test.ts tests/reminders.test.ts tests/back.test.ts tests/website.test.ts tests/widget.test.ts"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^9.0.0",

@@ -36,6 +36,23 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- The home screen widget, and the recorder behind its Voice button -->
+        <receiver
+            android:name=".VoiceWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/voice_widget" />
+        </receiver>
+        <service
+            android:name=".VoiceService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|shortService" />
+
         <!-- Sets the reminders again after the phone restarts. It calls the plugin's own receiver, which must not also run by itself. -->
         <receiver
             android:name=".RemindersAfterRestart"
@@ -59,6 +76,9 @@
     <!-- Voice notes and Dictate -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Voice notes from the widget, while the app is closed -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Where you parked -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

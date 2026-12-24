@@ -5,9 +5,11 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { Layout } from './components/Layout'
 import { ErrorScreen } from './components/ErrorScreen'
 import { DbNotice } from './components/DbNotice'
+import { kickAi } from './lib/aiWorker'
 import { AGAIN, pressBack } from './lib/back'
 import { startReminders } from './lib/reminders'
 import { startShortcuts } from './lib/shortcuts'
+import { startWidgetNotes } from './lib/widgetNotes'
 import Home from './pages/Home'
 import { toast } from './store'
 
@@ -80,6 +82,8 @@ startReminders((path) => { void router.navigate(path) })
 
 // Long-press the app's icon. Voice note and Ask are Home itself: no extra Back step when Home is already open.
 startShortcuts((path) => { void router.navigate(path, { replace: path.startsWith('/?') && router.state.location.pathname === '/' }) })
+// Voice notes recorded on the home screen widget
+startWidgetNotes(() => kickAi(300))
 // The phone's Back button. A page with unsaved changes still asks first.
 if (Capacitor.isPluginAvailable('App') && Capacitor.isNativePlatform()) void Phone.addListener('backButton', () => {
   pressBack(router.state.location.pathname, (history.state as { idx?: number } | null)?.idx ?? 0, {

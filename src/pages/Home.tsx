@@ -6,7 +6,8 @@ import { AlertCircle, ArrowRight, ArrowUp, AudioLines, Camera, Check, ChevronLef
 import { db } from '../db'
 import { deleteMemory } from '../lib/planStore'
 import type { Memory } from '../types'
-import { ago, dayKey, duration, time, uid } from '../lib/format'
+import { ago, dayKey, duration, time } from '../lib/format'
+import { newMemory } from '../lib/newMemory'
 import { FiledChips } from '../components/MemoryCard'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { toBlob } from '../lib/media'
@@ -31,11 +32,6 @@ import { NoteReminderLine, NoteReminderSheet, ReminderNotice } from '../componen
 function greeting() {
   const h = new Date().getHours()
   return h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-}
-
-const newMemory = (patch: Partial<Memory>): Memory => {
-  const now = Date.now()
-  return { id: uid(), createdAt: now, updatedAt: now, date: dayKey(), text: '', photos: [], tags: [], peopleIds: [], aiStatus: 'pending', aiTries: 0, ...patch }
 }
 
 type Mode = 0 | 1 | 2 // Ask · Voice · Type

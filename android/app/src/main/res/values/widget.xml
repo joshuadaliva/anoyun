@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widget (VoiceWidget.java). Dark mode colors are in values-night. -->
+<resources>
+    <color name="widget_paper">#FAF7F2</color>
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#1C1917</color>
+    <color name="widget_soft">#57534E</color>
+    <color name="widget_press">#24000000</color>
+    <color name="widget_main">#C2410C</color>
+    <color name="widget_on_main">#FFFFFF</color>
+    <dimen name="widget_radius">24dp</dimen>
+
+    <string name="widget_name">Voice, Type, Ask</string>
+    <string name="widget_description">Record a voice note without opening the app</string>
+    <string name="widget_question">What do you want to remember?</string>
+    <string name="widget_voice">Voice</string>
+    <string name="widget_type">Type</string>
+    <string name="widget_ask">Ask</string>
+    <string name="widget_recording">Recording</string>
+    <string name="widget_discard">Discard</string>
+    <string name="widget_stop">Stop and save</string>
+    <string name="widget_saved">Saved</string>
+    <string name="widget_saved_text">AnoYun sorts it the next time you open the app.</string>
+    <string name="widget_short">Too short</string>
+    <string name="widget_short_text">Tap Voice, talk, then tap Stop and save.</string>
+    <string name="widget_lost">Not saved</string>
+    <string name="widget_lost_text">The recording could not be kept. Is the phone full?</string>
+    <string name="widget_blocked">The phone stopped the recording</string>
+    <string name="widget_blocked_text">Tap here to record in AnoYun instead.</string>
+    <string name="widget_channel">Recording from the widget</string>
+    <string name="widget_notification">Recording a voice note</string>
+</resources>
