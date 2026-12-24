@@ -3,6 +3,7 @@ package com.anoyun.app;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -39,6 +40,7 @@ public class NoteBox extends Activity {
     @Override
     protected void onCreate(Bundle before) {
         super.onCreate(before);
+        seeThrough();
         setContentView(R.layout.note_box);
         words = findViewById(R.id.note_words);
         save = findViewById(R.id.note_save);
@@ -87,6 +89,17 @@ public class NoteBox extends Activity {
     protected void onPostCreate(Bundle before) {
         super.onPostCreate(before);
         showSave();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        seeThrough();
+    }
+
+    /** The theme already asks for this, but some phones (OPPO, Android 16) ignore it and show black instead of the home screen */
+    private void seeThrough() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setTranslucent(true);
     }
 
     @Override
